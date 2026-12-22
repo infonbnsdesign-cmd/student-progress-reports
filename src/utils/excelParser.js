@@ -69,6 +69,8 @@ export function normalizeExamName(name) {
     type = 'PT';
   } else if (hasExamToken(upperNorm, 'PB') || /\bPRE BOARD\b/.test(upperNorm) || /\bPREBOARD\b/.test(upperNorm)) {
     type = 'PB';
+  } else if (hasExamToken(upperNorm, 'GT') || /\bGRAND TEST\b/.test(upperNorm) || /\bGRAND\b/.test(upperNorm)) {
+    type = 'GT';
   } else if (/\bTERM\b/.test(upperNorm)) {
     type = 'MT';
   } else {
@@ -81,7 +83,7 @@ export function normalizeExamName(name) {
   }
   
   // Extract number or Roman numeral — work on the normalized version
-  const clean = upperNorm
+  let clean = upperNorm
     .replace(/\bWEEKLY TEST\b/g, '')
     .replace(/\bMONTHLY TEST\b/g, '')
     .replace(/\bMID TERM TEST\b/g, '')
@@ -91,6 +93,7 @@ export function normalizeExamName(name) {
     .replace(/\bCYCLE TEST\b/g, '')
     .replace(/\bUNIT TEST\b/g, '')
     .replace(/\bPERIODIC TEST\b/g, '')
+    .replace(/\bGRAND TEST\b/g, '')
     .replace(/\bPRE BOARD\b/g, '')
     .replace(/\bPREBOARD\b/g, '')
     .replace(/\bWEEKLY\b/g, '')
@@ -107,6 +110,7 @@ export function normalizeExamName(name) {
     .replace(/\bCYCLE\b/g, '')
     .replace(/\bUNIT\b/g, '')
     .replace(/\bPERIODIC\b/g, '')
+    .replace(/\bGRAND\b/g, '')
     .replace(/(?:^|[^A-Z])WPT(?=[^A-Z]|$)/g, '')
     .replace(/(?:^|[^A-Z])WT(?=[^A-Z]|$)/g, '')
     .replace(/(?:^|[^A-Z])MT(?=[^A-Z]|$)/g, '')
@@ -117,11 +121,17 @@ export function normalizeExamName(name) {
     .replace(/(?:^|[^A-Z])UT(?=[^A-Z]|$)/g, '')
     .replace(/(?:^|[^A-Z])PT(?=[^A-Z]|$)/g, '')
     .replace(/(?:^|[^A-Z])PB(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])GT(?=[^A-Z]|$)/g, '')
     .replace(/\bCHAPTER\b/g, '')
     .replace(/\bSUBJECT\b/g, '')
     .replace(/\bTEST\b/g, '')
-    .replace(/\bTERM\b/g, '')
-    .replace(/[-_ ]/g, '');
+    .replace(/\bTERM\b/g, '');
+
+  // Strip dynamic custom prefix (e.g. CRT, FT, MOCK) so Roman numerals like CRT-II parse cleanly
+  if (type && type !== 'OTHER' && clean.startsWith(type)) {
+    clean = clean.slice(type.length);
+  }
+  clean = clean.replace(/[-_ ]/g, '');
     
   let num = parseRomanNumeral(clean);
   if (num === null) {
@@ -153,6 +163,7 @@ export function getExamTypeLabel(type) {
     case 'UT': return { label: 'Unit Tests', tableTitle: 'Unit Tests Table', reportTitle: 'Unit Test Report', badgeClass: 'ut-title' };
     case 'PT': return { label: 'Periodic Tests', tableTitle: 'Periodic Tests Table', reportTitle: 'Periodic Test Report', badgeClass: 'pt-title' };
     case 'PB': return { label: 'Pre-Board Tests', tableTitle: 'Pre-Board Tests Table', reportTitle: 'Pre-Board Test Report', badgeClass: 'ot-title' };
+    case 'GT': return { label: 'Grand Tests', tableTitle: 'Grand Tests Table', reportTitle: 'Grand Test Report', badgeClass: 'ot-title' };
     default: return { 
       label: type === 'OTHER' ? 'Tests' : `${type} Tests`, 
       tableTitle: type === 'OTHER' ? 'Tests Table' : `${type} Tests Table`, 
@@ -202,6 +213,13 @@ function parseMaxMark(cellVal) {
 const NON_SUBJECT_KEYWORDS = [
   'TOTAL', 'GRAND TOTAL', 'GT', 'PERCENTAGE', 'PERCENT', '%', 
   'RANK', 'REMARKS', 'ATTENDANCE', 'AVERAGE', 'AVG', 'RESULT', 
+  'STATUS', 'S.NO', 'SNO', 'ROLL', 'NAME', 'MAX'
+];
+
+// Exam header summary keywords (exclude 'GT' so Grand Test exams like GT-1/GT-2 are not dropped)
+const EXAM_SUMMARY_KEYWORDS = [
+  'TOTAL', 'GRAND TOTAL', 'PERCENTAGE', 'PERCENT', '%',
+  'RANK', 'REMARKS', 'ATTENDANCE', 'AVERAGE', 'AVG', 'RESULT',
   'STATUS', 'S.NO', 'SNO', 'ROLL', 'NAME', 'MAX'
 ];
 
@@ -298,7 +316,11 @@ export function parseExcelWorkbook(arrayBuffer) {
         } else {
           currentIsTarget = false;
           // Reset currentRawExamName if column header is a summary column like TOTAL / GRAND TOTAL
-          const isSummaryCol = NON_SUBJECT_KEYWORDS.some(k => examStr.includes(k));
+          const isSummaryCol = EXAM_SUMMARY_KEYWORDS.some(k => {
+            if (k === '%') return examStr.includes('%');
+            const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return new RegExp(`(?:^|[^A-Z0-9])${escaped}(?:$|[^A-Z0-9])`).test(examStr);
+          });
           if (isSummaryCol) {
             currentRawExamName = null;
           } else {
@@ -420,10 +442,22 @@ export function parseExcelWorkbook(arrayBuffer) {
     }
     
     // Sort exams by type and number for consistent UI presentation
-    const typeOrder = { WT: 0, MT: 1, CPT: 2, SPT: 3, RT: 4, CT: 5, UT: 6, PT: 7, PB: 8, OTHER: 9 };
+    const typeOrder = { WT: 0, MT: 1, CPT: 2, SPT: 3, RT: 4, CT: 5, UT: 6, PT: 7, PB: 8, GT: 9 };
+    const dynamicTypeOrder = {};
+    let nextDynamicOrder = 50;
+    Object.values(exams).forEach(exam => {
+      if (typeOrder[exam.type] === undefined && exam.type !== 'OTHER' && dynamicTypeOrder[exam.type] === undefined) {
+        dynamicTypeOrder[exam.type] = nextDynamicOrder++;
+      }
+    });
+    const getTypeRank = (t) => {
+      if (typeOrder[t] !== undefined) return typeOrder[t];
+      if (t === 'OTHER') return 999;
+      return dynamicTypeOrder[t] ?? 998;
+    };
     const sortedExams = Object.values(exams).sort((a, b) => {
       if (a.type !== b.type) {
-        return (typeOrder[a.type] ?? 99) - (typeOrder[b.type] ?? 99);
+        return getTypeRank(a.type) - getTypeRank(b.type);
       }
       return a.number - b.number;
     });

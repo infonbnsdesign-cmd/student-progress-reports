@@ -242,7 +242,14 @@ export default function App() {
           allExamNames[5] || ''
         ]);
         setGraphExamType('AUTO');
-        setSelectedGraphExams(typesMap['SPT']?.length > 0 ? typesMap['SPT'] : (typesMap['CPT']?.length > 0 ? typesMap['CPT'] : (typesMap['WT']?.length > 0 ? typesMap['WT'] : (typesMap['MT'] || []))));
+        const firstAvailableType = Object.keys(typesMap)[0];
+        setSelectedGraphExams(
+          typesMap['SPT']?.length > 0 ? typesMap['SPT']
+          : (typesMap['CPT']?.length > 0 ? typesMap['CPT']
+          : (typesMap['WT']?.length > 0 ? typesMap['WT']
+          : (typesMap['MT']?.length > 0 ? typesMap['MT']
+          : (firstAvailableType ? typesMap[firstAvailableType] : []))))
+        );
         setAvgExamMode('AUTO');
         setSelectedAvgExams([]);
       } catch (err) {
@@ -317,7 +324,14 @@ export default function App() {
       allExamNames[5] || ''
     ]);
     setGraphExamType('AUTO');
-    setSelectedGraphExams(typesMap['SPT']?.length > 0 ? typesMap['SPT'] : (typesMap['CPT']?.length > 0 ? typesMap['CPT'] : (typesMap['WT']?.length > 0 ? typesMap['WT'] : (typesMap['MT'] || []))));
+    const firstAvailableType = Object.keys(typesMap)[0];
+    setSelectedGraphExams(
+      typesMap['SPT']?.length > 0 ? typesMap['SPT']
+      : (typesMap['CPT']?.length > 0 ? typesMap['CPT']
+      : (typesMap['WT']?.length > 0 ? typesMap['WT']
+      : (typesMap['MT']?.length > 0 ? typesMap['MT']
+      : (firstAvailableType ? typesMap[firstAvailableType] : []))))
+    );
     setAvgExamMode('AUTO');
     setSelectedAvgExams([]);
   };
@@ -767,7 +781,14 @@ export default function App() {
       allExamNames[5] || ''
     ]);
     setGraphExamType('AUTO');
-    setSelectedGraphExams(typesMap['SPT']?.length > 0 ? typesMap['SPT'] : (typesMap['CPT']?.length > 0 ? typesMap['CPT'] : (typesMap['WT']?.length > 0 ? typesMap['WT'] : (typesMap['MT'] || []))));
+    const firstAvailableType = Object.keys(typesMap)[0];
+    setSelectedGraphExams(
+      typesMap['SPT']?.length > 0 ? typesMap['SPT']
+      : (typesMap['CPT']?.length > 0 ? typesMap['CPT']
+      : (typesMap['WT']?.length > 0 ? typesMap['WT']
+      : (typesMap['MT']?.length > 0 ? typesMap['MT']
+      : (firstAvailableType ? typesMap[firstAvailableType] : []))))
+    );
     setAvgExamMode('AUTO');
     setSelectedAvgExams([]);
   };

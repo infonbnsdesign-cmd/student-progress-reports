@@ -481,6 +481,18 @@ export default function ReportCard({
     return [];
   };
 
+  // Ensure all exam types in selectedExamsByType are included even if not in sectionOrder
+  const effectiveSectionOrder = [...sectionOrder];
+  if (selectedExamsByType) {
+    Object.keys(selectedExamsByType).forEach(k => {
+      if (!effectiveSectionOrder.includes(k)) effectiveSectionOrder.push(k);
+    });
+  }
+  const activeSectionKeys = effectiveSectionOrder.filter(secKey => {
+    const secExams = getExamsForType(secKey);
+    return secExams && secExams.length > 0;
+  });
+
   // --- DETERMINE PERFORMANCE GRAPH DATA ---
   let graphExams = [];
   let graphTitle = 'Subject-Wise Mark Analysis';
@@ -525,7 +537,7 @@ export default function ReportCard({
     // AUTO: pick from sectionOrder (first section that has selected exams)
     let chosenType = null;
     let chosenExams = [];
-    for (const sec of sectionOrder) {
+    for (const sec of effectiveSectionOrder) {
       const list = getExamsForType(sec);
       if (list && list.length > 0) {
         chosenType = sec;
@@ -543,7 +555,7 @@ export default function ReportCard({
   }
 
   return (
-    <div className="report-card">
+    <div className={`report-card${activeSectionKeys.length >= 3 ? ' compact-sections' : ''}`}>
 
       {/* ── TOP COLOUR BAND ── */}
       <div className="report-top-band" />
@@ -581,10 +593,9 @@ export default function ReportCard({
         </div>
       </div>
 
-      {/* ── TEST REPORT TABLES (Ordered by sectionOrder) ── */}
-      {sectionOrder.map(secKey => {
+      {/* ── TEST REPORT TABLES (Ordered by effectiveSectionOrder) ── */}
+      {activeSectionKeys.map(secKey => {
         const secExams = getExamsForType(secKey);
-        if (!secExams || secExams.length === 0) return null;
 
         const secAvgExams = getAvgExamsForSection(secExams, avgExamMode, selectedAvgExams);
         const secRows = buildExamRows(subjects, exams, secExams, student.marks, secAvgExams);

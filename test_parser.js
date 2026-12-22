@@ -37,6 +37,37 @@ assert.deepStrictEqual(normalizeExamName('PB-1'), { type: 'PB', name: 'PB-1', nu
 assert.deepStrictEqual(normalizeExamName('PRE-BOARD-2'), { type: 'PB', name: 'PRE-BOARD-2', number: 2 });
 assert.deepStrictEqual(normalizeExamName('PREBOARD 3'), { type: 'PB', name: 'PREBOARD 3', number: 3 });
 assert.strictEqual(getExamTypeLabel('PB').label, 'Pre-Board Tests');
+assert.deepStrictEqual(normalizeExamName('GT-1'), { type: 'GT', name: 'GT-1', number: 1 });
+assert.deepStrictEqual(normalizeExamName('GRAND TEST-2'), { type: 'GT', name: 'GRAND TEST-2', number: 2 });
+assert.strictEqual(getExamTypeLabel('GT').label, 'Grand Tests');
+assert.deepStrictEqual(normalizeExamName('CRT-1'), { type: 'CRT', name: 'CRT-1', number: 1 });
+assert.deepStrictEqual(normalizeExamName('CRT-II'), { type: 'CRT', name: 'CRT-II', number: 2 });
+assert.strictEqual(getExamTypeLabel('CRT').label, 'CRT Tests');
+assert.deepStrictEqual(normalizeExamName('MOCK-1'), { type: 'MOCK', name: 'MOCK-1', number: 1 });
+assert.deepStrictEqual(normalizeExamName('FT-3'), { type: 'FT', name: 'FT-3', number: 3 });
+assert.strictEqual(getExamTypeLabel('FT').label, 'FT Tests');
+
+// Unit check for 12 NEET/JEE workbook with PT-1..PT-10, CRT-1, GT-1, and custom FT-1
+const neetWb = XLSX.utils.book_new();
+const neetWs = XLSX.utils.aoa_to_sheet([
+  ['S.No', 'Name', 'PT-1', null, null, 'PT-10', null, null, 'CRT-1', null, null, 'GT-1', null, null, 'FT-1', null, null],
+  [null, null, 'PHY', 'CHE', 'BIO', 'PHY', 'CHE', 'BIO', 'PHY', 'CHE', 'BIO', 'PHY', 'CHE', 'BIO', 'PHY', 'CHE', 'BIO'],
+  [null, 'MAX', 180, 180, 360, 180, 180, 360, 180, 180, 360, 180, 180, 360, 180, 180, 360],
+  [1, 'STUDENT A', 120, 130, 300, 140, 150, 310, 135, 145, 305, 155, 160, 320, 145, 150, 315]
+]);
+XLSX.utils.book_append_sheet(neetWb, neetWs, '12 NEET');
+const neetBuf = XLSX.write(neetWb, { type: 'buffer', bookType: 'xlsx' });
+const neetParsed = parseExcelWorkbook(neetBuf);
+const neetCls = neetParsed.classes['12 NEET'];
+assert.deepStrictEqual(
+  Object.keys(neetCls.exams),
+  ['PT-1', 'PT-10', 'GT-1', 'CRT-1', 'FT-1'],
+  'GT-1, CRT-1, PT-1..PT-10, and custom FT-1 must all be parsed and preserved'
+);
+assert.strictEqual(neetCls.exams['GT-1'].type, 'GT');
+assert.strictEqual(neetCls.exams['CRT-1'].type, 'CRT');
+assert.strictEqual(neetCls.exams['FT-1'].type, 'FT');
+assert.strictEqual(neetCls.students[0].marks['GT-1'].BIO, 320);
 
 // Unit check for synthetic workbook edge cases (MAXWELL student, 0/alphanumeric sno, 0 maxMark, "10/25" mark)
 const wb = XLSX.utils.book_new();

@@ -575,7 +575,8 @@ button, input, select, textarea {
 /* ── A4 Card Shell ── */
 .report-card {
   width: 210mm;
-  height: 296mm;
+  min-height: 296mm;
+  height: auto;
   box-sizing: border-box;
   background: #ffffff;
   color: #1e293b;
@@ -587,7 +588,45 @@ button, input, select, textarea {
   gap: 12px;               /* balanced gap for equal spacing */
   position: relative;
   font-family: 'Inter', sans-serif;
-  overflow: hidden;
+  overflow: visible;
+}
+
+.report-card.compact-sections {
+  gap: 8px;
+}
+
+.report-card.compact-sections .report-section {
+  padding: 7px 10px;
+}
+
+.report-card.compact-sections .report-section-title {
+  margin-bottom: 5px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+.report-card.compact-sections .report-table th,
+.report-card.compact-sections .report-table td {
+  padding: 3.5px 4px;
+  font-size: 10.5px;
+}
+
+.report-card.compact-sections .graph-section {
+  min-height: 155px;
+}
+
+.report-card.compact-sections .report-graph-container {
+  min-height: 145px;
+  max-height: 190px;
+  flex: 0 1 180px;
+}
+
+.report-card.compact-sections .report-footer {
+  padding-top: 8px;
+}
+
+.report-card.compact-sections .signature-box {
+  margin-top: 16px;
 }
 
 /* ── School Header ── */
@@ -1115,10 +1154,11 @@ button, input, select, textarea {
     margin: 0 !important;
     padding: 8mm 15mm 8mm !important;
     width: 210mm !important;
-    height: 296mm !important;
+    min-height: 296mm !important;
+    height: auto !important;
     page-break-after: always;
     break-after: page;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   /* CACMA 2-up sheet: one full A4 portrait page per pair */
