@@ -1,6 +1,32 @@
 import * as XLSX from 'xlsx';
 
 /**
+ * Parses a Roman numeral string (I–XXXIX / L) to an integer, or returns null.
+ */
+function parseRomanNumeral(str) {
+  if (!str || !/^[IVXL]+$/.test(str)) return null;
+  const map = { I: 1, V: 5, X: 10, L: 50 };
+  let total = 0;
+  for (let i = 0; i < str.length; i++) {
+    const curr = map[str[i]];
+    const next = map[str[i + 1]] || 0;
+    if (curr < next) {
+      total -= curr;
+    } else {
+      total += curr;
+    }
+  }
+  return total > 0 ? total : null;
+}
+
+/**
+ * Checks whether a short exam code appears as a standalone token (not inside another word).
+ */
+function hasExamToken(str, token) {
+  return new RegExp(`(?:^|[^A-Z])${token}(?:[^A-Z]|$)`).test(str);
+}
+
+/**
  * Classifies an exam name into a type (WT/MT/CPT/SPT/OTHER) so the UI can group
  * exams into sections. The original on-sheet name is preserved as-is for display;
  * it is never rewritten (e.g. 'WT-I' stays 'WT-I', 'T 1' stays 'T 1').
@@ -11,38 +37,42 @@ export function normalizeExamName(name) {
   const upper = original.toUpperCase();
   // Remove dots so dotted abbreviations like "M.T.", "W.T.", "C.P.T." are recognised
   const upperNoDots = upper.replace(/\./g, '');
+  // Normalize hyphens/underscores to spaces for multi-word & boundary matching
+  const upperNorm = upperNoDots.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   
   let type = null;
-  if (upperNoDots.includes('WPT') || upperNoDots.includes('WT') || upperNoDots.includes('WEEKLY')) {
+  if (hasExamToken(upperNorm, 'WPT') || hasExamToken(upperNorm, 'WT') || /\bWEEKLY\b/.test(upperNorm)) {
     type = 'WT';
   } else if (
-    upperNoDots.includes('MT') || 
-    upperNoDots.includes('MONTHLY') || 
-    upperNoDots.includes('MIDTERM') || 
-    upperNoDots.includes('MID TERM') || 
-    upperNoDots.includes('MID') || 
-    upperNoDots.includes('TERMINAL') || 
-    upperNoDots.includes('HALF YEARLY') ||
-    upperNoDots.includes('QUARTERLY') ||
-    upperNoDots.includes('ANNUAL')
+    hasExamToken(upperNorm, 'MT') || 
+    /\bMONTHLY\b/.test(upperNorm) || 
+    /\bMIDTERM\b/.test(upperNorm) || 
+    /\bMID TERM\b/.test(upperNorm) || 
+    /\bMID\b/.test(upperNorm) || 
+    /\bTERMINAL\b/.test(upperNorm) || 
+    /\bHALF YEARLY\b/.test(upperNorm) ||
+    /\bQUARTERLY\b/.test(upperNorm) ||
+    /\bANNUAL\b/.test(upperNorm)
   ) {
     type = 'MT';
-  } else if (upperNoDots.includes('CPT') || upperNoDots.includes('CHAPTER')) {
+  } else if (hasExamToken(upperNorm, 'CPT') || /\bCHAPTER\b/.test(upperNorm)) {
     type = 'CPT';
-  } else if (upperNoDots.includes('SPT') || upperNoDots.includes('SUBJECT')) {
+  } else if (hasExamToken(upperNorm, 'SPT') || /\bSUBJECT\b/.test(upperNorm)) {
     type = 'SPT';
-  } else if (upperNoDots.includes('RT') || upperNoDots.includes('REVISION')) {
+  } else if (hasExamToken(upperNorm, 'RT') || /\bREVISION\b/.test(upperNorm)) {
     type = 'RT';
-  } else if (upperNoDots.includes('CT') || upperNoDots.includes('CYCLE')) {
+  } else if (hasExamToken(upperNorm, 'CT') || /\bCUMULATIVE\b/.test(upperNorm) || /\bCYCLE\b/.test(upperNorm)) {
     type = 'CT';
-  } else if (upperNoDots.includes('UT') || upperNoDots.includes('UNIT')) {
+  } else if (hasExamToken(upperNorm, 'UT') || /\bUNIT\b/.test(upperNorm)) {
     type = 'UT';
-  } else if (upperNoDots.includes('PT') || upperNoDots.includes('PERIODIC')) {
+  } else if (hasExamToken(upperNorm, 'PT') || /\bPERIODIC\b/.test(upperNorm)) {
     type = 'PT';
-  } else if (upperNoDots.includes('TERM')) {
+  } else if (hasExamToken(upperNorm, 'PB') || /\bPRE BOARD\b/.test(upperNorm) || /\bPREBOARD\b/.test(upperNorm)) {
+    type = 'PB';
+  } else if (/\bTERM\b/.test(upperNorm)) {
     type = 'MT';
   } else {
-    const prefixMatch = upperNoDots.match(/^([A-Z]+)/);
+    const prefixMatch = upperNorm.match(/^([A-Z]+)/);
     if (prefixMatch && prefixMatch[1].length >= 2) {
       type = prefixMatch[1];
     } else {
@@ -50,55 +80,51 @@ export function normalizeExamName(name) {
     }
   }
   
-  // Extract number or Roman numeral — work on the dot-free version
-  const clean = upperNoDots
-    .replace('WEEKLY TEST', '')
-    .replace('MONTHLY TEST', '')
-    .replace('MID TERM TEST', '')
-    .replace('MIDTERM TEST', '')
-    .replace('REVISION TEST', '')
-    .replace('CYCLE TEST', '')
-    .replace('UNIT TEST', '')
-    .replace('PERIODIC TEST', '')
-    .replace('WEEKLY', '')
-    .replace('MONTHLY', '')
-    .replace('MID TERM', '')
-    .replace('MIDTERM', '')
-    .replace('MID', '')
-    .replace('HALF YEARLY', '')
-    .replace('TERMINAL', '')
-    .replace('QUARTERLY', '')
-    .replace('ANNUAL', '')
-    .replace('REVISION', '')
-    .replace('CYCLE', '')
-    .replace('UNIT', '')
-    .replace('PERIODIC', '')
-    .replace('WPT', '')
-    .replace('WT', '')
-    .replace('MT', '')
-    .replace('CPT', '')
-    .replace('SPT', '')
-    .replace('RT', '')
-    .replace('CT', '')
-    .replace('UT', '')
-    .replace('PT', '')
-    .replace('CHAPTER', '')
-    .replace('SUBJECT', '')
-    .replace('TEST', '')
-    .replace('TERM', '')
-    .replace(/[-_ ]/g, ''); // Remove spaces, hyphens, underscores
+  // Extract number or Roman numeral — work on the normalized version
+  const clean = upperNorm
+    .replace(/\bWEEKLY TEST\b/g, '')
+    .replace(/\bMONTHLY TEST\b/g, '')
+    .replace(/\bMID TERM TEST\b/g, '')
+    .replace(/\bMIDTERM TEST\b/g, '')
+    .replace(/\bREVISION TEST\b/g, '')
+    .replace(/\bCUMULATIVE TEST\b/g, '')
+    .replace(/\bCYCLE TEST\b/g, '')
+    .replace(/\bUNIT TEST\b/g, '')
+    .replace(/\bPERIODIC TEST\b/g, '')
+    .replace(/\bPRE BOARD\b/g, '')
+    .replace(/\bPREBOARD\b/g, '')
+    .replace(/\bWEEKLY\b/g, '')
+    .replace(/\bMONTHLY\b/g, '')
+    .replace(/\bMID TERM\b/g, '')
+    .replace(/\bMIDTERM\b/g, '')
+    .replace(/\bMID\b/g, '')
+    .replace(/\bHALF YEARLY\b/g, '')
+    .replace(/\bTERMINAL\b/g, '')
+    .replace(/\bQUARTERLY\b/g, '')
+    .replace(/\bANNUAL\b/g, '')
+    .replace(/\bREVISION\b/g, '')
+    .replace(/\bCUMULATIVE\b/g, '')
+    .replace(/\bCYCLE\b/g, '')
+    .replace(/\bUNIT\b/g, '')
+    .replace(/\bPERIODIC\b/g, '')
+    .replace(/(?:^|[^A-Z])WPT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])WT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])MT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])CPT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])SPT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])RT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])CT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])UT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])PT(?=[^A-Z]|$)/g, '')
+    .replace(/(?:^|[^A-Z])PB(?=[^A-Z]|$)/g, '')
+    .replace(/\bCHAPTER\b/g, '')
+    .replace(/\bSUBJECT\b/g, '')
+    .replace(/\bTEST\b/g, '')
+    .replace(/\bTERM\b/g, '')
+    .replace(/[-_ ]/g, '');
     
-  let num = null;
-  if (clean === 'IX') num = 9;
-  else if (clean === 'VIII') num = 8;
-  else if (clean === 'VII') num = 7;
-  else if (clean === 'VI') num = 6;
-  else if (clean === 'V') num = 5;
-  else if (clean === 'IV') num = 4;
-  else if (clean === 'III' || clean === '3') num = 3;
-  else if (clean === 'II' || clean === '2') num = 2;
-  else if (clean === 'I' || clean === '1') num = 1;
-  else {
+  let num = parseRomanNumeral(clean);
+  if (num === null) {
     const match = clean.match(/\d+/);
     if (match) {
       num = parseInt(match[0], 10);
@@ -123,9 +149,10 @@ export function getExamTypeLabel(type) {
     case 'CPT': return { label: 'Chapterwise Tests', tableTitle: 'Chapterwise Tests Table', reportTitle: 'Chapterwise Test Report', badgeClass: 'cpt-title' };
     case 'SPT': return { label: 'Subjectwise Tests', tableTitle: 'Subjectwise Tests Table', reportTitle: 'Subjectwise Test Report', badgeClass: 'spt-title' };
     case 'RT': return { label: 'Revision Tests', tableTitle: 'Revision Tests Table', reportTitle: 'Revision Test Report', badgeClass: 'rt-title' };
-    case 'CT': return { label: 'Cycle Tests', tableTitle: 'Cycle Tests Table', reportTitle: 'Cycle Test Report', badgeClass: 'ct-title' };
+    case 'CT': return { label: 'Cumulative Tests', tableTitle: 'Cumulative Tests Table', reportTitle: 'Cumulative Test Report', badgeClass: 'ct-title' };
     case 'UT': return { label: 'Unit Tests', tableTitle: 'Unit Tests Table', reportTitle: 'Unit Test Report', badgeClass: 'ut-title' };
     case 'PT': return { label: 'Periodic Tests', tableTitle: 'Periodic Tests Table', reportTitle: 'Periodic Test Report', badgeClass: 'pt-title' };
+    case 'PB': return { label: 'Pre-Board Tests', tableTitle: 'Pre-Board Tests Table', reportTitle: 'Pre-Board Test Report', badgeClass: 'ot-title' };
     default: return { 
       label: type === 'OTHER' ? 'Tests' : `${type} Tests`, 
       tableTitle: type === 'OTHER' ? 'Tests Table' : `${type} Tests Table`, 
@@ -157,8 +184,19 @@ function parseMarkValue(val) {
   if (str === 'AB' || str === 'ABSENT' || str === 'A.B' || str === 'A.B.') return 'AB';
   
   const cleanStr = str.replace(/,/g, '.');
-  const num = parseFloat(cleanStr);
-  return isNaN(num) ? str : num;
+  if (!/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(cleanStr)) {
+    return str;
+  }
+  return Number(cleanStr);
+}
+
+/**
+ * Parses a max-mark header cell, defaulting to 100 when missing, invalid, or <= 0.
+ */
+function parseMaxMark(cellVal) {
+  if (cellVal === null || cellVal === undefined) return 100;
+  const parsed = parseFloat(cellVal);
+  return isNaN(parsed) || parsed <= 0 ? 100 : parsed;
 }
 
 const NON_SUBJECT_KEYWORDS = [
@@ -185,8 +223,8 @@ function findHeaderRows(rows) {
       const cell = row[c];
       if (cell === null || cell === undefined) continue;
       const str = String(cell).replace(/\u00a0/g, ' ').trim().toUpperCase();
-      const clean = str.replace(/[.\s]+/g, '');
-      if (clean === 'MAX' || clean.startsWith('MAX')) {
+      const clean = str.replace(/[.\s_-]+/g, '');
+      if (clean === 'MAX' || clean === 'MAXMARKS' || clean === 'MAXMARK') {
         if (r >= 2) {
           return { examRow: r - 2, subjectRow: r - 1, maxRow: r };
         }
@@ -275,8 +313,7 @@ export function parseExcelWorkbook(arrayBuffer) {
       // Handle TGT columns
       if (currentIsTarget && subjectCode && !isNonSubject) {
         subjectsSet.add(subjectCode);
-        const maxMarkVal = maxMarkCellVal !== null ? parseFloat(maxMarkCellVal) : 100;
-        targetMaxMarks[subjectCode] = isNaN(maxMarkVal) ? 100 : maxMarkVal;
+        targetMaxMarks[subjectCode] = parseMaxMark(maxMarkCellVal);
         hasTargets = true;
         columnsMeta[c] = {
           isTarget: true,
@@ -296,8 +333,7 @@ export function parseExcelWorkbook(arrayBuffer) {
             };
           }
           
-          const maxMarkVal = maxMarkCellVal !== null ? parseFloat(maxMarkCellVal) : 100;
-          exams[norm.name].subjects[subjectCode] = isNaN(maxMarkVal) ? 100 : maxMarkVal;
+          exams[norm.name].subjects[subjectCode] = parseMaxMark(maxMarkCellVal);
           
           columnsMeta[c] = {
             examName: norm.name,
@@ -363,8 +399,17 @@ export function parseExcelWorkbook(arrayBuffer) {
         }
       }
       
+      const rawSno = studentRow[0];
+      let sno;
+      if (rawSno !== null && rawSno !== undefined && String(rawSno).trim() !== '') {
+        const snoStr = String(rawSno).trim();
+        sno = /^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(snoStr) ? Number(snoStr) : snoStr;
+      } else {
+        sno = students.length + 1;
+      }
+
       const studentObj = {
-        sno: studentRow[0] ? parseFloat(studentRow[0]) : students.length + 1,
+        sno,
         name: studentName,
         marks
       };
@@ -375,7 +420,7 @@ export function parseExcelWorkbook(arrayBuffer) {
     }
     
     // Sort exams by type and number for consistent UI presentation
-    const typeOrder = { WT: 0, MT: 1, CPT: 2, SPT: 3, OTHER: 4 };
+    const typeOrder = { WT: 0, MT: 1, CPT: 2, SPT: 3, RT: 4, CT: 5, UT: 6, PT: 7, PB: 8, OTHER: 9 };
     const sortedExams = Object.values(exams).sort((a, b) => {
       if (a.type !== b.type) {
         return (typeOrder[a.type] ?? 99) - (typeOrder[b.type] ?? 99);

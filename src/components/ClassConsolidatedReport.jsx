@@ -33,6 +33,15 @@ export default function ClassConsolidatedReport({
     return 100;
   };
 
+  const getSubjectAvgMax = (sub) => {
+    if (activeExams.length > 0) {
+      const sum = activeExams.reduce((acc, e) => acc + getMaxMark(e, sub), 0);
+      return Math.round(sum / activeExams.length);
+    }
+    if (showTgt && targetMaxMarks) return targetMaxMarks[sub] || 100;
+    return 100;
+  };
+
   const isNeet = (className || '').toLowerCase().includes('neet');
   const effectiveSubjectCount = subjects.length > 5 ? 5 : subjects.length;
 
@@ -41,11 +50,13 @@ export default function ClassConsolidatedReport({
       const sumMax = subjects.reduce((s, sub) => s + getMaxMark(examName, sub), 0);
       return sumMax > 0 ? sumMax : 720;
     }
-    const sampleMax = subjects.length > 0 ? (exams[examName]?.subjects[subjects[0]] || 100) : 100;
-    if (sampleMax === 25) return effectiveSubjectCount * 25;
-    if (sampleMax === 50) return effectiveSubjectCount * 50;
-    return effectiveSubjectCount * sampleMax;
+    const sumMax = subjects.slice(0, effectiveSubjectCount).reduce((s, sub) => s + getMaxMark(examName, sub), 0);
+    return sumMax > 0 ? sumMax : effectiveSubjectCount * 100;
   };
+
+  const avgTotalMax = activeExams.length > 0
+    ? Math.round(activeExams.reduce((acc, e) => acc + getExamTotalMax(e), 0) / activeExams.length)
+    : 0;
 
   const targetTotalMax = isNeet
     ? (subjects.reduce((s, sub) => s + (targetMaxMarks?.[sub] || getSubjectMax(sub)), 0) || 720)
@@ -130,7 +141,7 @@ export default function ClassConsolidatedReport({
       }
       return (a.name || '').localeCompare(b.name || '');
     });
-  }, [students, lastActiveExam, subjects]);
+  }, [students, lastActiveExam, activeExams, subjects]);
 
   const calcAverage = (valuesArray) => {
     const valid = (valuesArray || []).filter(v => typeof v === 'number');
@@ -269,7 +280,7 @@ export default function ClassConsolidatedReport({
                       ))}
                       {hasAvgCol && (
                         <th className="ccr-th-max ccr-th-max-avg">
-                          {max}
+                          {getSubjectAvgMax(sub)}
                         </th>
                       )}
                     </React.Fragment>
@@ -286,7 +297,7 @@ export default function ClassConsolidatedReport({
                 })}
                 {hasAvgCol && (
                   <th className="ccr-th-max ccr-th-max-avg">
-                    {activeExams.length > 0 ? getExamTotalMax(activeExams[0]) : targetTotalMax}
+                    {activeExams.length > 0 ? avgTotalMax : targetTotalMax}
                   </th>
                 )}
               </tr>
@@ -305,7 +316,7 @@ export default function ClassConsolidatedReport({
                         ? activeExams.map(exam => student.marks[exam]?.[sub])
                         : [];
                       const subAvg = isActive ? calcAverage(subExamMarks) : '-';
-                      const subMax = getSubjectMax(sub);
+                      const subMax = getSubjectAvgMax(sub);
                       return (
                         <React.Fragment key={`${student.sno || sIdx}-${sub}`}>
                           {showTgt && (
@@ -351,7 +362,7 @@ export default function ClassConsolidatedReport({
                       const studentAvgTotal = studentExamTotals.length > 0
                         ? (studentExamTotals.reduce((a, b) => a + b, 0) / studentExamTotals.length)
                         : '-';
-                      const examMaxTotal = activeExams.length > 0 ? getExamTotalMax(activeExams[0]) : targetTotalMax;
+                      const examMaxTotal = activeExams.length > 0 ? avgTotalMax : targetTotalMax;
                       return (
                         <td className={`ccr-td-tot ccr-td-avg-val ${getCellClass(studentAvgTotal, examMaxTotal)}`}>
                           {fmt(studentAvgTotal)}
@@ -367,7 +378,7 @@ export default function ClassConsolidatedReport({
                  <td className="ccr-td-avg-title" colSpan={2}>CLASS AVERAGE</td>
                  {subjects.map(sub => {
                    const classSubAvg = calcAverage(students.map(s => calcAverage(activeExams.map(e => s.marks[e]?.[sub]))));
-                   const subMax = getSubjectMax(sub);
+                   const subMax = getSubjectAvgMax(sub);
                    return (
                      <React.Fragment key={`avg-${sub}`}>
                        {showTgt && (
@@ -421,7 +432,7 @@ export default function ClassConsolidatedReport({
                   const classTotAvg = studentTotals.length > 0
                     ? (studentTotals.reduce((a, b) => a + b, 0) / studentTotals.length)
                     : '-';
-                  const examMaxTotal = activeExams.length > 0 ? getExamTotalMax(activeExams[0]) : targetTotalMax;
+                  const examMaxTotal = activeExams.length > 0 ? avgTotalMax : targetTotalMax;
                   return (
                     <td className={`ccr-td-avg-mark ccr-td-avg-tot ccr-td-avg-val ${getCellClass(classTotAvg, examMaxTotal)}`}>
                       {fmt(classTotAvg)}

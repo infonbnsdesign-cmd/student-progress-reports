@@ -74,9 +74,10 @@ function detectStudentSubjectGroup(allSubjects, studentMarks, exams) {
   // Step 1 – If the sheet only has 5 subjects, check for a direct group match
   if (allSubjects.length === 5) {
     const sortedCanon = [...canonicalAll].sort();
-    const directMatch = SUBJECT_GROUPS.find(g =>
-      g.length === sortedCanon.length && g.every((s, i) => s === sortedCanon[i])
-    );
+    const directMatch = SUBJECT_GROUPS.find(g => {
+      const sortedG = [...g].sort();
+      return sortedG.length === sortedCanon.length && sortedG.every((s, i) => s === sortedCanon[i]);
+    });
     if (directMatch) {
       // Return original names in group order
       return directMatch.map(code => canonicalToOriginal[code] || code);
@@ -85,13 +86,13 @@ function detectStudentSubjectGroup(allSubjects, studentMarks, exams) {
   }
 
   // Step 2 – Class has more than 5 subjects. Find active subjects (those with
-  // at least one non-null mark for this student).
+  // at least one numeric, AB, or OD mark for this student).
   const activeCanonical = new Set();
   allSubjects.forEach(sub => {
     const code = canonicalSubject(sub);
     for (const examName of Object.keys(exams)) {
       const val = studentMarks[examName] ? studentMarks[examName][sub] : null;
-      if (val !== null && val !== undefined) {
+      if (typeof val === 'number' || val === 'AB' || val === 'OD') {
         activeCanonical.add(code);
         break;
       }
@@ -266,8 +267,8 @@ function getExamPrefixInfo(examName) {
   if (upper.startsWith('RT') || upper.includes('REVISION')) {
     return { key: 'RT', title: 'Revision Test Report', titleClass: 'rt-title' };
   }
-  if (upper.startsWith('CT') || upper.includes('CYCLE')) {
-    return { key: 'CT', title: 'Cycle Test Report', titleClass: 'ct-title' };
+  if (upper.startsWith('CT') || upper.includes('CUMULATIVE')) {
+    return { key: 'CT', title: 'Cumulative Test Report', titleClass: 'ct-title' };
   }
   if (upper.startsWith('UT') || upper.includes('UNIT')) {
     return { key: 'UT', title: 'Unit Test Report', titleClass: 'ut-title' };
@@ -353,7 +354,17 @@ function ExamTableSection({ title, titleClass, selectedExams, rows, colStats, to
             {rows.map(row => (
               <tr key={row.subject}>
                 <td className="subject-name-cell">{row.subject}</td>
-                {showMaxColumn && <td className="max-mark-cell">{exams[selectedExams[0]]?.subjects[row.subject] || maxPerSubject}</td>}
+                {showMaxColumn && (
+                  <td className="max-mark-cell">
+                    {(() => {
+                      const vals = Array.from(new Set(
+                        selectedExams.map(e => exams[e]?.subjects[row.subject]).filter(v => v !== undefined && v !== null)
+                      ));
+                      if (vals.length === 0) return maxPerSubject;
+                      return vals.length === 1 ? vals[0] : vals.join('/');
+                    })()}
+                  </td>
+                )}
                 {selectedExams.map(exam => {
                   const m = row.marks[exam];
                   const maxMark = exams[exam]?.subjects[row.subject] || maxPerSubject;
@@ -452,7 +463,7 @@ export default function ReportCard({
   });
   const subjects = (studentActiveSubjects.length >= 3 && studentActiveSubjects.length <= 5)
     ? studentActiveSubjects
-    : (studentGroup || (allSubjects.length > 5 ? allSubjects.slice(0, 5) : allSubjects));
+    : (studentGroup || (studentActiveSubjects.length >= 3 ? studentActiveSubjects : (allSubjects.length > 5 ? allSubjects.slice(0, 5) : allSubjects)));
 
   // --- Show/hide average column ---
   const showAvgColumn = avgExamMode !== 'NONE';
@@ -473,11 +484,37 @@ export default function ReportCard({
   // --- DETERMINE PERFORMANCE GRAPH DATA ---
   let graphExams = [];
   let graphTitle = 'Subject-Wise Mark Analysis';
+  const graphExtraAverages = {};
 
   if (graphExamType === 'NONE') {
     graphExams = [];
   } else if (graphExamType === 'CUSTOM') {
-    graphExams = (selectedGraphExams || []).filter(e => exams[e]);
+    graphExams = (selectedGraphExams || []).filter(item => {
+      if (exams[item]) return true;
+      if (typeof item === 'string' && item.startsWith('__AVG__:')) {
+        const typeKey = item.slice('__AVG__:'.length);
+        const secExams = getExamsForType(typeKey);
+        const fallbackTypeExams = Object.keys(exams).filter(e => (exams[e].type || 'OTHER') === typeKey);
+        const baseExams = secExams.length > 0 ? secExams : fallbackTypeExams;
+        const avgExams = getAvgExamsForSection(baseExams, avgExamMode, selectedAvgExams);
+        if (avgExams.length === 0) return false;
+
+        const values = {};
+        const maxValues = {};
+        subjects.forEach(sub => {
+          const stats = calculateSubjectAverage(exams, avgExams, sub, student.marks);
+          values[sub] = stats.avgObtained;
+          maxValues[sub] = stats.avgMax ?? (exams[avgExams[0]]?.subjects[sub] || 100);
+        });
+        graphExtraAverages[item] = {
+          label: `Average (${typeKey})`,
+          values,
+          maxValues,
+        };
+        return true;
+      }
+      return false;
+    });
     graphTitle = 'Subject-Wise Mark Analysis';
   } else if (graphExamType !== 'AUTO') {
     const list = getExamsForType(graphExamType);
@@ -563,17 +600,21 @@ export default function ReportCard({
           const sumSubjectMax = subjects.reduce((sum, sub) => sum + (firstExamMeta?.subjects[sub] || 0), 0);
           secTotalMax = sumSubjectMax > 0 ? sumSubjectMax : 300;
         } else {
-          // Standard classes: Total is 500 (or 125 for 25-mark WT, 250 for 50-mark MT)
-          const sampleMax = subjects.length > 0 ? (firstExamMeta?.subjects[subjects[0]] || (secKey === 'WT' ? 25 : (secKey === 'MT' ? 50 : 100))) : 100;
-          if (sampleMax === 25) secTotalMax = 125;
-          else if (sampleMax === 50) secTotalMax = 250;
-          else secTotalMax = 500;
+          // Standard classes: sum actual per-subject max marks from the first exam
+          const fallbackMax = secKey === 'WT' ? 25 : (secKey === 'MT' ? 50 : 100);
+          const sumSubjectMax = subjects.reduce((sum, sub) => sum + (firstExamMeta?.subjects[sub] || fallbackMax), 0);
+          secTotalMax = sumSubjectMax > 0 ? sumSubjectMax : (subjects.length * fallbackMax);
         }
 
-        const secMaxPerSubject = Math.round(secTotalMax / subjects.length);
+        const secMaxPerSubject = subjects.length > 0 ? Math.round(secTotalMax / subjects.length) : 100;
         const secPassMark = Math.round(secMaxPerSubject * 0.4);
         const typeInfo = getExamTypeLabel(secKey);
-        const showMaxCol = showMax || (firstExamMeta && subjects.some(s => firstExamMeta.subjects[s] !== firstExamMeta.subjects[subjects[0]]));
+        const showMaxCol = showMax ||
+          (firstExamMeta && subjects.some(s => firstExamMeta.subjects[s] !== firstExamMeta.subjects[subjects[0]])) ||
+          subjects.some(s => {
+            const firstVal = firstExamMeta?.subjects[s];
+            return secExams.some(e => exams[e]?.subjects[s] !== firstVal);
+          });
 
         return (
           <ExamTableSection
@@ -611,6 +652,7 @@ export default function ReportCard({
               subjects={subjects}
               selectedExams={graphExams}
               classExams={exams}
+              extraAverages={graphExtraAverages}
             />
           </div>
         </div>

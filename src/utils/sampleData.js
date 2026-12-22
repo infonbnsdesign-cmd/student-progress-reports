@@ -20,7 +20,7 @@ export function downloadSampleExcel() {
   // --- SHEET 10-B ---
   const row1_B = ['S.no ', 'Name', 'MONTHLY TEST-I ', null, null, null, null, 'WEEKLY TEST-I', null, null, null, null, 'WEEKLY TEST-II', null, null, null, null, 'WT-III', null, null, null, null];
   const row2_B = [null, null, 'ENG', 'LAN', 'MAT', 'SCI', 'SOCI', 'ENG', 'LAN', 'MAT', 'SCI', 'SOCI', 'ENG', 'LAN', 'MAT', 'SCI', 'SOCI', 'ENG', 'LAN', 'MAT', 'SCI', 'SOCI'];
-  const row3_B = [null, 'MAX', 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, null, null, null, null, 25.0, 25.0, 25.0, 25.0, 25.0];
+  const row3_B = [null, 'MAX', 100.0, 100.0, 100.0, 100.0, 100.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0];
   const student1_B = [1.0, 'BHAVADHARANI T S', 37, 50, 13, 35, 24, 18, 20, 11, 14, 16, 14, 21, 4, 8, 11, 19, 18, 12, 19, 11];
   const student2_B = [2.0, 'GUHANANDHAN K S', 35, 50, 31, 42, 45, 18, 25, 10, 19, 21, 13, 23, 15, 14, 21, 19, 22, 10, 16, 16];
   

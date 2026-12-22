@@ -1653,11 +1653,6 @@ button, input, select, textarea {
 
 /* ── Print Media Query for A4 Landscape Consolidated Report ── */
 @media print {
-  @page {
-    size: A4 landscape !important;
-    margin: 3mm 4mm !important;
-  }
-
   .ccr-a4-landscape-container {
     padding: 0 !important;
     margin: 0 !important;

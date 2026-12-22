@@ -93,12 +93,15 @@ export default function PerformanceChart({ student, subjects, selectedExams, cla
         return Math.round(val);
       });
 
+      const palette = EXAM_COLORS[idx % EXAM_COLORS.length];
+      const usePaletteColor = Object.keys(extraAverages).length > 1;
+
       return {
         label: avgItem.label || item,
         data,
         rawMarks: subjects.map(sub => avgItem.values ? avgItem.values[sub] : null),
-        backgroundColor: '#f59e0b',
-        borderColor: '#d97706',
+        backgroundColor: usePaletteColor ? palette.bg : '#f59e0b',
+        borderColor: usePaletteColor ? palette.border : '#d97706',
         borderWidth: 2,
         borderRadius: 4,
         borderSkipped: false,
@@ -187,12 +190,17 @@ export default function PerformanceChart({ student, subjects, selectedExams, cla
             const item = context.dataset.label;
             const subCode = subjects[context.dataIndex];
             const val = context.parsed.y;
+            const rawVal = context.dataset.rawMarks?.[context.dataIndex];
             let maxVal = classExams[item]?.subjects?.[subCode];
-            if (!maxVal && extraAverages && extraAverages[item]?.maxValues) {
-              maxVal = extraAverages[item].maxValues[subCode];
+            if (!maxVal && extraAverages) {
+              const avgEntry = extraAverages[item] || Object.values(extraAverages).find(a => a?.label === item);
+              if (avgEntry?.maxValues) maxVal = avgEntry.maxValues[subCode];
             }
             maxVal = maxVal ?? maxScaleVal;
-            return `${item} – ${getSubjectDisplayName(subCode)}: ${Math.round(val) ?? 'AB'} / ${maxVal}`;
+            const displayVal = (rawVal === 'AB' || rawVal === 'OD' || rawVal === '-' || rawVal === 'NA' || rawVal === null || rawVal === undefined || rawVal === '')
+              ? (rawVal || '-')
+              : Math.round(val);
+            return `${item} – ${getSubjectDisplayName(subCode)}: ${displayVal} / ${maxVal}`;
           },
         },
       },

@@ -180,7 +180,11 @@ export default function App() {
     reader.onload = (event) => {
       const dataUrl = event.target.result;
       setLogoUrl(dataUrl);
-      localStorage.setItem('school_logo', dataUrl);
+      try {
+        localStorage.setItem('school_logo', dataUrl);
+      } catch (err) {
+        console.warn('Could not persist logo to localStorage:', err);
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -252,6 +256,7 @@ export default function App() {
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (file) processFile(file);
+    e.target.value = '';
   };
 
   // Drag and drop handlers
@@ -319,10 +324,10 @@ export default function App() {
 
   // Change selected student
   const handleStudentChange = (e) => {
-    const studentSno = parseFloat(e.target.value);
+    const val = e.target.value;
     const classData = excelData.classes[selectedClass];
-    const student = classData.students.find(s => s.sno === studentSno);
-    setSelectedStudent(student);
+    const student = classData.students.find(s => String(s.sno) === String(val));
+    if (student) setSelectedStudent(student);
   };
 
   // Toggle WT exam selection
@@ -491,7 +496,8 @@ export default function App() {
 
   // Download all batch student reports as a multi-page A4 portrait PDF
   const handleBatchDownloadPdf = async () => {
-    const cards = document.querySelectorAll('.report-card');
+    const selector = isCacmaClass ? '.cacma-sheet' : '.report-card';
+    const cards = document.querySelectorAll(selector);
     if (!cards || cards.length === 0) return;
 
     const btn = document.getElementById('btn-batch-download-pdf');
@@ -662,9 +668,11 @@ export default function App() {
 
     // Show a loading text or disable button temporarily
     const btn = document.querySelector('.btn-export-image');
-    const originalText = btn.innerHTML;
-    btn.innerHTML = 'Generating...';
-    btn.disabled = true;
+    const originalText = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.innerHTML = 'Generating...';
+      btn.disabled = true;
+    }
 
     // Use html-to-image to capture the A4 report card block
     toPng(node, { 
@@ -678,19 +686,25 @@ export default function App() {
     })
       .then((dataUrl) => {
         const link = document.createElement('a');
-        const fileName = `${selectedStudent.name.replace(/\s+/g, '_')}_${selectedClass}_Report.png`;
+        const fileName = selectedStudent
+      ? `${selectedStudent.name.replace(/\s+/g, '_')}_${selectedClass}_Report.png`
+      : `${selectedClass || 'Class'}_Report.png`;
         link.download = fileName;
         link.href = dataUrl;
         link.click();
         
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        if (btn) {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        }
       })
       .catch((error) => {
         console.error('PNG Export failed', error);
         alert('Failed to generate image. Please try using Chrome or Edge.');
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        if (btn) {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        }
       });
   };
 
@@ -743,6 +757,15 @@ export default function App() {
     setSelectedCpts(typesMap['CPT'] || []);
     setSelectedSpts(typesMap['SPT'] || []);
     setSelectedOthers(typesMap['OTHER'] || []);
+    const allExamNames = Object.keys(classData.exams);
+    setConsolidatedExams([
+      allExamNames[0] || '',
+      allExamNames[1] || '',
+      allExamNames[2] || '',
+      allExamNames[3] || '',
+      allExamNames[4] || '',
+      allExamNames[5] || ''
+    ]);
     setGraphExamType('AUTO');
     setSelectedGraphExams(typesMap['SPT']?.length > 0 ? typesMap['SPT'] : (typesMap['CPT']?.length > 0 ? typesMap['CPT'] : (typesMap['WT']?.length > 0 ? typesMap['WT'] : (typesMap['MT'] || []))));
     setAvgExamMode('AUTO');
@@ -1076,6 +1099,26 @@ export default function App() {
                         </label>
                       ))}
                     </div>
+
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', marginBottom: '4px', fontWeight: 600 }}>
+                      Average of Selected Exam Type:
+                    </div>
+                    <div className="checkbox-list" style={{ maxHeight: '110px' }}>
+                      {Object.keys(examTypesMap).map(type => {
+                        const avgKey = `__AVG__:${type}`;
+                        return (
+                          <label key={avgKey} className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              className="checkbox-input"
+                              checked={selectedGraphExams.includes(avgKey)}
+                              onChange={() => handleGraphExamToggle(avgKey)}
+                            />
+                            <span>Average of {type} <small style={{ opacity: 0.7 }}>({getExamTypeLabel(type).label})</small></span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1215,7 +1258,7 @@ export default function App() {
                     <div className="consolidated-report-body">
                       <ClassConsolidatedReport
                         classData={activeClassData}
-                        selectedExams={consolidatedExams.filter(e => e !== '')}
+                        selectedExams={Array.from(new Set(consolidatedExams.filter(e => e !== '')))}
                         showSubjectAverage={showConsolidatedSubjectAverage}
                         schoolName={schoolName}
                         logoUrl={logoUrl}
