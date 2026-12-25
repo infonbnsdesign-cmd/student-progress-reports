@@ -360,45 +360,40 @@ export default function ClassMarkStatement({
 
   const densityStyle = useMemo(() => {
     const n = studentRows.length;
-    if (n <= 24) {
+    if (n <= 18) {
       return {
-        '--cms-font': '7.4pt',
-        '--cms-pad': '2.4px 3px',
-        '--cms-chart-h': showSubjectTeachers ? '108px' : '130px',
+        '--cms-font': '9pt',
+        '--cms-pad': '3.2px 4px',
+        '--cms-gap': '6px',
+      };
+    }
+    if (n <= 25) {
+      return {
+        '--cms-font': '8.4pt',
+        '--cms-pad': '2.6px 4px',
         '--cms-gap': '5px',
       };
     }
     if (n <= 30) {
       return {
-        '--cms-font': '6.8pt',
-        '--cms-pad': '1.7px 3px',
-        '--cms-chart-h': showSubjectTeachers ? '92px' : '114px',
+        '--cms-font': '7.8pt',
+        '--cms-pad': '2.1px 3.5px',
         '--cms-gap': '4px',
       };
     }
-    if (n <= 36) {
+    if (n <= 33) {
       return {
-        '--cms-font': '6.3pt',
-        '--cms-pad': '1.1px 2.5px',
-        '--cms-chart-h': showSubjectTeachers ? '78px' : '96px',
-        '--cms-gap': '3px',
-      };
-    }
-    if (n <= 42) {
-      return {
-        '--cms-font': '5.8pt',
-        '--cms-pad': '0.7px 2px',
-        '--cms-chart-h': showSubjectTeachers ? '68px' : '84px',
-        '--cms-gap': '2.5px',
+        '--cms-font': '7.4pt',
+        '--cms-pad': '1.7px 3px',
+        '--cms-gap': '3.5px',
       };
     }
     return {
-      '--cms-font': '5.3pt',
-      '--cms-pad': '0.5px 2px',
-      '--cms-chart-h': showSubjectTeachers ? '58px' : '72px',
-      '--cms-gap': '2px',
+      '--cms-font': '6.6pt',
+      '--cms-pad': '1.1px 2.5px',
+      '--cms-gap': '3px',
     };
-  }, [studentRows.length, showSubjectTeachers]);
+  }, [studentRows.length]);
 
   const teacherMid = Math.ceil(activeSubjects.length / 2);
   const leftTeacherSubjects = activeSubjects.slice(0, teacherMid);
