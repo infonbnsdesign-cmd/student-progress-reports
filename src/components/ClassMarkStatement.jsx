@@ -24,11 +24,15 @@ const formatCell = (val) => {
   return String(val);
 };
 
-const getMarkCellClass = (val) => {
+const getMarkCellClass = (val, maxMark) => {
   if (val === 'AB') return 'cms-td-mark cms-mark-ab';
   if (val === 'OD') return 'cms-td-mark cms-mark-od';
   if (val === null || val === undefined || val === '-' || val === '' || val === 'NA' || val === 'N/A') {
     return 'cms-td-mark cms-mark-empty';
+  }
+  if (typeof val === 'number' && maxMark > 0) {
+    if (val < maxMark * 0.4) return 'cms-td-mark cms-mark-fail';
+    if (val / maxMark >= 0.9) return 'cms-td-mark cms-mark-excellent';
   }
   return 'cms-td-mark';
 };
@@ -230,9 +234,10 @@ export default function ClassMarkStatement({
       {
         label: 'Subject Average',
         data: subjectStats.map((s) => (s.avg !== null ? Math.round(s.avg) : 0)),
-        backgroundColor: '#475569',
-        borderColor: '#1e293b',
+        backgroundColor: '#3b82f6',
+        borderColor: '#2563eb',
         borderWidth: 1,
+        borderRadius: 4,
         barPercentage: 0.55,
       },
     ],
@@ -272,9 +277,10 @@ export default function ClassMarkStatement({
       {
         label: 'Pass Percentage',
         data: subjectStats.map((s) => (s.passPct !== null ? Math.round(s.passPct) : 0)),
-        backgroundColor: '#334155',
-        borderColor: '#0f172a',
+        backgroundColor: '#10b981',
+        borderColor: '#059669',
         borderWidth: 1,
+        borderRadius: 4,
         barPercentage: 0.55,
       },
     ],
@@ -322,69 +328,87 @@ export default function ClassMarkStatement({
   return (
     <div className="cms-a4-container">
       <div className="cms-a4-page">
-        {/* Header */}
-        <header className="cms-header">
-          <div className="cms-side-class-tag">{className}</div>
-          <div className="cms-header-center">
-            <div className="cms-school-name">{schoolName}</div>
-            <div className="cms-exam-name">{(examName || '').toUpperCase()}</div>
-            <div className="cms-report-title">MARK STATEMENT OF GRADE - {className}</div>
-          </div>
-          <div className="cms-header-logo">
+        {/* TOP COLOUR BAND (matches ClassConsolidatedReport) */}
+        <div className="cms-top-band" />
+
+        {/* SCHOOL HEADER (matches ClassConsolidatedReport pattern) */}
+        <div className="cms-report-header">
+          {/* Left: Logo */}
+          <div className="ccr-logo-container">
             {logoUrl ? (
               <img src={logoUrl} alt="School Logo" className="cms-logo-img" />
             ) : (
-              <div className="cms-logo-fallback" aria-label="School Icon">🏫</div>
+              <div className="ccr-default-logo">&#x1F3EB;</div>
             )}
           </div>
-        </header>
 
-        {/* Body with Left Academic Year Strip */}
-        <div className="cms-body-with-strip">
-          <div className="cms-year-strip">
-            <span>&gt;&gt;&gt; Academic Year - {academicYear} &lt;&lt;&lt;</span>
+          {/* Centre: School name, subtitle & exam/grade heading */}
+          <div className="ccr-school-info">
+            <h2 className="cms-school-name">{schoolName}</h2>
+            <p className="ccr-report-subtitle">
+              Class Mark Statement &amp; Analysis{' '}
+              <span className="ccr-subtitle-pipe">|</span>{' '}
+              <span className="ccr-subtitle-year">{academicYear}</span>
+            </p>
+            <div className="cms-grade-heading">
+              GRADE {className.toUpperCase()} &mdash; {(examName || '').toUpperCase()}
+            </div>
           </div>
 
-          <div className="cms-main-content">
-            {/* Main Mark Table */}
-            <table className="cms-mark-table">
-              <thead>
-                <tr>
-                  <th className="cms-th-no">No.</th>
-                  <th className="cms-th-name">Name of the Student</th>
-                  {activeSubjects.map((sub) => (
-                    <th key={sub} className="cms-th-sub">
-                      <div>{sub}</div>
-                      <div>({getMaxMark(sub)})</div>
-                    </th>
-                  ))}
-                  <th className="cms-th-total">
-                    <div>Total</div>
-                    <div>[{totalMax}]</div>
+          {/* Right: Class & Students count */}
+          <div className="ccr-header-meta">
+            <div className="ccr-meta-item">
+              <span className="ccr-meta-label">CLASS</span>
+              <span className="ccr-meta-value">{className}</span>
+            </div>
+            <div className="ccr-meta-divider" />
+            <div className="ccr-meta-item">
+              <span className="ccr-meta-label">STUDENTS</span>
+              <span className="ccr-meta-value">{students.length}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="cms-main-content">
+          {/* Main Mark Table */}
+          <table className="cms-mark-table">
+            <thead>
+              <tr>
+                <th className="cms-th-no">No.</th>
+                <th className="cms-th-name">Name of the Student</th>
+                {activeSubjects.map((sub) => (
+                  <th key={sub} className="cms-th-sub">
+                    <div>{sub}</div>
+                    <div className="cms-th-max">({getMaxMark(sub)})</div>
                   </th>
-                  <th className="cms-th-pct">
-                    <div>%</div>
-                    <div>(100)</div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {studentRows.map((row, idx) => (
-                  <tr key={row.student.rollNo || row.student.name || idx}>
-                    <td className="cms-td-no">{idx + 1}</td>
-                    <td className="cms-td-name">{row.student.name}</td>
-                    {activeSubjects.map((sub) => {
-                      const raw = row.student.marks?.[examName]?.[sub];
-                      return (
-                        <td key={sub} className={getMarkCellClass(raw)}>
-                          {formatCell(raw)}
-                        </td>
-                      );
-                    })}
-                    <td className="cms-td-total">{row.totalDisplay}</td>
-                    <td className="cms-td-pct">{row.pctDisplay}</td>
-                  </tr>
                 ))}
+                <th className="cms-th-total">
+                  <div>Total</div>
+                  <div className="cms-th-max">[{totalMax}]</div>
+                </th>
+                <th className="cms-th-pct">
+                  <div>%</div>
+                  <div className="cms-th-max">(100)</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {studentRows.map((row, idx) => (
+                <tr key={row.student.rollNo || row.student.name || idx} className={idx % 2 === 0 ? 'cms-row-even' : 'cms-row-odd'}>
+                  <td className="cms-td-no">{idx + 1}</td>
+                  <td className="cms-td-name">{row.student.name}</td>
+                  {activeSubjects.map((sub) => {
+                    const raw = row.student.marks?.[examName]?.[sub];
+                    return (
+                      <td key={sub} className={getMarkCellClass(raw, getMaxMark(sub))}>
+                        {formatCell(raw)}
+                      </td>
+                    );
+                  })}
+                  <td className="cms-td-total">{row.totalDisplay}</td>
+                  <td className="cms-td-pct">{row.pctDisplay}</td>
+                </tr>
+              ))}
 
                 {/* Subject Average Row */}
                 <tr className="cms-row-summary">
@@ -456,17 +480,14 @@ export default function ClassMarkStatement({
             <table className="cms-analysis-table">
               <thead>
                 <tr>
-                  <th colSpan={activeSubjects.length + 3} className="cms-section-banner">
-                    &gt;&gt; Results &amp; Analysis &lt;&lt;
+                  <th colSpan={activeSubjects.length + 2} className="cms-section-banner">
+                    Results &amp; Analysis
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td rowSpan={6} className="cms-analysis-side-label">
-                    <span>Results &amp; Analysis</span>
-                  </td>
-                  <td className="cms-analysis-metric cms-analysis-head"></td>
+                  <td className="cms-analysis-metric cms-analysis-head">Metric</td>
                   {subjectStats.map((st) => (
                     <td key={st.sub} className="cms-analysis-val cms-analysis-head">
                       {st.sub}
@@ -549,7 +570,7 @@ export default function ClassMarkStatement({
                 <thead>
                   <tr>
                     <th colSpan={2} className="cms-teachers-header">
-                      &gt;&gt; Subject Teachers &lt;&lt;
+                      Subject Teachers
                     </th>
                   </tr>
                 </thead>
@@ -563,8 +584,10 @@ export default function ClassMarkStatement({
                 </tbody>
               </table>
             )}
-          </div>
         </div>
+
+        {/* BOTTOM COLOUR BAND (matches ClassConsolidatedReport) */}
+        <div className="cms-bottom-band" />
       </div>
     </div>
   );

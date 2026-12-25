@@ -1757,7 +1757,8 @@ button, input, select, textarea {
 
 /* ═══════════════════════════════════════════════════════════════
    CLASS MARK STATEMENT & ANALYSIS (CMS) STYLES (A4 PORTRAIT)
-   Compact layout designed to fit 30+ students on 1 A4 portrait page
+   Matches ClassConsolidatedReport visual template: gradient bands,
+   frameless logo, centered header, right meta box, modern tables.
    ═══════════════════════════════════════════════════════════════ */
 
 .cms-a4-container {
@@ -1775,128 +1776,81 @@ button, input, select, textarea {
   min-width: 210mm;
   min-height: 297mm;
   background: #ffffff;
-  color: #000000;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
-  border-radius: 4px;
-  padding: 4.5mm 5.5mm;
+  color: #1e293b;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  padding: 0 5.5mm 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   font-family: 'Inter', Arial, sans-serif;
   flex-shrink: 0;
+  overflow: visible;
+  position: relative;
 }
 
-/* ── Header ── */
-.cms-header {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  border: 1.5px solid #000000;
-  background: #ffffff;
+/* ── Top & Bottom Gradient Bands (match ClassConsolidatedReport) ── */
+.cms-top-band {
+  height: 6px;
+  background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 35%, #10b981 70%, #f59e0b 100%);
+  border-radius: 8px 8px 0 0;
+  margin: 0 -5.5mm;
   flex-shrink: 0;
 }
 
-.cms-side-class-tag {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  font-size: 9.5pt;
-  letter-spacing: 0.5px;
-  padding: 3px 4px;
-  border-right: 1.5px solid #000000;
-  background: #f1f5f9;
-  color: #0f172a;
-  min-width: 22px;
+.cms-bottom-band {
+  height: 6px;
+  background: linear-gradient(90deg, #f59e0b 0%, #10b981 35%, #06b6d4 70%, #4f46e5 100%);
+  border-radius: 0 0 8px 8px;
+  margin: auto -5.5mm 0;
+  flex-shrink: 0;
 }
 
-.cms-header-center {
-  flex: 1;
-  text-align: center;
-  padding: 3px 8px;
+/* ── School Header (match .ccr-report-header) ── */
+.cms-report-header {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #2563eb;
+  padding: 4px 0 6px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.cms-logo-img {
+  max-width: 140px;
+  max-height: 42px;
+  height: 38px;
+  object-fit: contain;
 }
 
 .cms-school-name {
   font-family: var(--font-heading), 'Outfit', sans-serif;
-  font-size: 12.5pt;
+  font-size: 17px;
   font-weight: 900;
   color: #0f172a;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: -0.01em;
+  margin: 0;
   line-height: 1.15;
+  text-transform: uppercase;
 }
 
-.cms-exam-name {
+.cms-grade-heading {
+  font-family: var(--font-heading), 'Outfit', sans-serif;
   font-size: 9pt;
   font-weight: 800;
-  color: #1e3a8a;
-  letter-spacing: 0.4px;
-  margin-top: 1px;
-}
-
-.cms-report-title {
-  font-size: 8.5pt;
-  font-weight: 800;
   color: #dc2626;
-  letter-spacing: 0.6px;
-  margin-top: 1px;
+  letter-spacing: 0.4px;
+  margin-top: 2px;
   text-transform: uppercase;
-}
-
-.cms-header-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 6px;
-  border-left: 1.5px solid #000000;
-  min-width: 52px;
-}
-
-.cms-logo-img {
-  max-height: 36px;
-  max-width: 72px;
-  object-fit: contain;
-}
-
-.cms-logo-fallback {
-  font-size: 20px;
-}
-
-/* ── Body with Left Academic Year Strip ── */
-.cms-body-with-strip {
-  display: flex;
-  align-items: stretch;
-  gap: 3px;
-  flex: 1;
-}
-
-.cms-year-strip {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 7.5pt;
-  font-weight: 800;
-  color: #334155;
-  letter-spacing: 1px;
-  border: 1px solid #000000;
-  background: #f8fafc;
-  padding: 4px 2px;
-  flex-shrink: 0;
 }
 
 .cms-main-content {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -1907,9 +1861,9 @@ button, input, select, textarea {
 .cms-teachers-table {
   width: 100%;
   border-collapse: collapse;
-  color: #000000;
+  color: #0f172a;
   font-size: 7pt;
-  line-height: 1.15;
+  line-height: 1.18;
 }
 
 .cms-mark-table th,
@@ -1919,18 +1873,27 @@ button, input, select, textarea {
 .cms-analysis-table td,
 .cms-teachers-table th,
 .cms-teachers-table td {
-  border: 1px solid #000000;
-  padding: 1.5px 3px;
+  border: 1px solid #cbd5e1;
+  padding: 2px 3px;
   text-align: center;
   vertical-align: middle;
 }
 
 /* ── Main Mark Table ── */
 .cms-mark-table thead th {
-  background: #f1f5f9;
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1e3a8a;
   font-weight: 800;
   font-size: 7pt;
-  padding: 2px 2px;
+  padding: 3px 2px;
+  border-color: #93c5fd;
+  border-bottom: 1.5px solid #2563eb;
+}
+
+.cms-th-max {
+  font-size: 6.2pt;
+  font-weight: 700;
+  color: #3b82f6;
 }
 
 .cms-th-no {
@@ -1939,85 +1902,110 @@ button, input, select, textarea {
 
 .cms-th-name {
   text-align: left !important;
-  padding-left: 5px !important;
-  min-width: 110px;
+  padding-left: 6px !important;
+  min-width: 120px;
 }
 
 .cms-th-sub,
 .cms-th-total,
 .cms-th-pct {
-  min-width: 36px;
+  min-width: 38px;
+}
+
+.cms-row-even td {
+  background: #ffffff;
+}
+
+.cms-row-odd td {
+  background: #f8fafc;
 }
 
 .cms-td-no {
   font-weight: 700;
   font-size: 6.8pt;
+  color: #64748b;
 }
 
 .cms-td-name {
   text-align: left !important;
-  padding-left: 5px !important;
+  padding-left: 6px !important;
   font-weight: 600;
+  color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 165px;
+  max-width: 175px;
 }
 
 .cms-td-mark {
   font-weight: 600;
 }
 
+.cms-mark-fail {
+  color: #dc2626 !important;
+  font-weight: 800 !important;
+}
+
+.cms-mark-excellent {
+  color: #059669 !important;
+  font-weight: 800 !important;
+}
+
 .cms-mark-ab {
-  color: #1e40af;
-  font-weight: 800;
-  background: #eff6ff;
+  color: #1e40af !important;
+  font-weight: 800 !important;
+  background: #eff6ff !important;
 }
 
 .cms-mark-od {
-  color: #7c3aed;
-  font-weight: 800;
-  background: #f5f3ff;
+  color: #7c3aed !important;
+  font-weight: 800 !important;
+  background: #f5f3ff !important;
 }
 
 .cms-mark-empty {
-  color: #94a3b8;
-  font-weight: 500;
+  color: #94a3b8 !important;
+  font-weight: 500 !important;
 }
 
 .cms-td-total {
   font-weight: 800;
-  background: #f8fafc;
+  background: #f1f5f9 !important;
+  color: #0f172a;
 }
 
 .cms-td-pct {
   font-weight: 800;
+  color: #1e3a8a;
 }
 
 .cms-row-summary td {
-  background: #e2e8f0;
+  background: #e0f2fe !important;
+  color: #0c4a6e;
   font-weight: 800;
   font-size: 7pt;
+  border-top: 1.5px solid #0284c7;
 }
 
 .cms-summary-label {
   text-align: right !important;
-  padding-right: 6px !important;
+  padding-right: 8px !important;
 }
 
 .cms-overall-pct {
   background: #dbeafe !important;
-  color: #1e3a8a;
+  color: #1e3a8a !important;
   font-weight: 900;
-  font-size: 7.5pt;
+  font-size: 8pt;
 }
 
 /* ── Mark Range Distribution Table ── */
 .cms-dist-label {
   text-align: left !important;
-  padding-left: 6px !important;
+  padding-left: 7px !important;
   font-weight: 700;
   background: #f8fafc;
+  color: #334155;
   width: 134px;
 }
 
@@ -2028,45 +2016,43 @@ button, input, select, textarea {
 .cms-dist-strength-box {
   font-weight: 900;
   font-size: 7.5pt;
-  background: #f1f5f9;
-  width: 78px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  width: 82px;
   line-height: 1.3;
+  border-color: #93c5fd !important;
 }
 
 .cms-dist-total-row td {
-  background: #e2e8f0;
+  background: #f1f5f9;
   font-weight: 800;
+  color: #0f172a;
 }
 
 /* ── Results & Analysis Table ── */
 .cms-section-banner {
-  background: #e2e8f0;
-  font-weight: 900;
-  font-size: 7.5pt;
-  letter-spacing: 0.5px;
-  padding: 2px 4px !important;
-}
-
-.cms-analysis-side-label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
   font-weight: 800;
-  font-size: 7pt;
-  background: #f8fafc;
-  width: 18px;
-  padding: 2px !important;
+  font-size: 7.5pt;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 3px 6px !important;
+  border-color: #1e3a8a !important;
 }
 
 .cms-analysis-metric {
   text-align: left !important;
-  padding-left: 5px !important;
+  padding-left: 7px !important;
   font-weight: 700;
   background: #f8fafc;
-  width: 116px;
+  color: #334155;
+  width: 134px;
 }
 
 .cms-analysis-head {
-  background: #f1f5f9 !important;
+  background: #eff6ff !important;
+  color: #1e3a8a !important;
   font-weight: 800 !important;
 }
 
@@ -2078,67 +2064,75 @@ button, input, select, textarea {
   font-weight: 800;
   font-size: 7pt;
   background: #fef3c7;
-  color: #78350f;
-  width: 78px;
-  line-height: 1.25;
+  color: #92400e;
+  width: 82px;
+  line-height: 1.3;
+  border-color: #fcd34d !important;
 }
 
 /* ── Two Side-by-Side Bar Charts ── */
 .cms-charts-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 8px;
   width: 100%;
 }
 
 .cms-chart-card {
-  border: 1px solid #000000;
-  padding: 3px 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 6px;
   background: #ffffff;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .cms-chart-title {
   font-size: 7.5pt;
   font-weight: 800;
   text-align: center;
-  color: #0f172a;
+  color: #1e3a8a;
   margin-bottom: 2px;
 }
 
 .cms-chart-canvas-wrap {
   position: relative;
-  height: 110px;
+  height: 105px;
   width: 100%;
 }
 
 /* ── Subject Teachers Table ── */
 .cms-teachers-table {
   width: 65%;
-  margin: 0 auto;
+  margin: 0 auto 2px;
 }
 
 .cms-teachers-header {
-  background: #e2e8f0;
-  font-weight: 900;
+  background: linear-gradient(90deg, #0f766e 0%, #10b981 100%);
+  color: #ffffff;
+  font-weight: 800;
   font-size: 7.5pt;
-  letter-spacing: 0.4px;
-  padding: 2px 4px !important;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2.5px 6px !important;
+  border-color: #0f766e !important;
 }
 
 .cms-teacher-sub {
   font-weight: 700;
   text-align: left !important;
   padding-left: 8px !important;
-  width: 35%;
+  width: 38%;
   background: #f8fafc;
+  color: #334155;
 }
 
 .cms-teacher-name {
   font-weight: 600;
   text-align: left !important;
   padding-left: 8px !important;
+  color: #0f172a;
 }
 
 /* ── Print Media Query for A4 Portrait Class Mark Statement ── */
@@ -2156,12 +2150,18 @@ button, input, select, textarea {
     min-width: 210mm !important;
     min-height: 297mm !important;
     margin: 0 !important;
-    padding: 4mm 5mm !important;
+    padding: 0 4.5mm !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
     page-break-after: auto !important;
     break-after: auto !important;
+  }
+
+  .cms-top-band,
+  .cms-bottom-band {
+    margin: 0 -4.5mm !important;
+    border-radius: 0 !important;
   }
 
   .cms-dist-table,
