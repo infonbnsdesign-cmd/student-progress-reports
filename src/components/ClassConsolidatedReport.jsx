@@ -102,7 +102,7 @@ export default function ClassConsolidatedReport({
       }
     });
     if (hasNumber) return total;
-    if (hasAb) return 0;
+    if (hasAb) return 'AB';
     return '-';
   };
 

@@ -123,7 +123,7 @@ function detectStudentSubjectGroup(allSubjects, studentMarks, exams) {
 
 /**
  * Calculates sum, max possible, and percentage for an exam column,
- * skipping empty or '-' subjects and evaluating numeric and AB marks.
+ * skipping empty, '-', 'OD', and 'AB' subjects so only present subjects are counted.
  */
 function calculateColumnStats(subjects, examMeta, studentMarks) {
   let obtainedSum = 0;
@@ -140,10 +140,9 @@ function calculateColumnStats(subjects, examMeta, studentMarks) {
       maxPossibleSum += maxMark;
       presentCount++;
     } else if (val === 'AB') {
-      maxPossibleSum += maxMark;
       absentCount++;
     }
-    // '-' or empty or 'OD' is skipped: do not calculate empty space for total
+    // 'AB', '-', empty, or 'OD' is skipped from maxPossibleSum: only present subjects are counted
   });
 
   const percentage = maxPossibleSum > 0 ? (obtainedSum / maxPossibleSum) * 100 : null;
@@ -153,7 +152,7 @@ function calculateColumnStats(subjects, examMeta, studentMarks) {
 
 /**
  * Calculates average obtained and average max for a subject across selected exams,
- * skipping empty or '-' exams.
+ * skipping absent ('AB'), 'OD', empty, or '-' exams so only present exams are counted.
  */
 function calculateSubjectAverage(examsMeta, selectedExams, sub, studentMarks) {
   let obtainedSum = 0;
@@ -168,11 +167,8 @@ function calculateSubjectAverage(examsMeta, selectedExams, sub, studentMarks) {
       obtainedSum += val;
       maxPossibleSum += maxMark;
       presentCount++;
-    } else if (val === 'AB') {
-      maxPossibleSum += maxMark;
-      presentCount++;
     }
-    // '-' or empty is skipped: do not calculate empty space in average
+    // 'AB', 'OD', '-', or empty is skipped: only present subjects/exams are counted in average
   });
 
   const avgObtained = presentCount > 0 ? obtainedSum / presentCount : null;
@@ -387,7 +383,9 @@ function ExamTableSection({ title, titleClass, selectedExams, rows, colStats, to
               {showMaxColumn && <td className="max-mark-cell">{maxSum}</td>}
               {selectedExams.map(exam => {
                 const stats = colStats[exam];
-                const displayVal = (stats && (stats.presentCount > 0 || stats.absentCount > 0)) ? stats.obtainedSum : '-';
+                const displayVal = stats
+                  ? (stats.presentCount > 0 ? stats.obtainedSum : (stats.absentCount > 0 ? 'AB' : '-'))
+                  : '-';
                 return <td key={exam}>{displayVal}</td>;
               })}
               {showAverage && (
