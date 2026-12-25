@@ -2039,11 +2039,12 @@ button, input, select, textarea {
 /* ── Mark Range Distribution Table ── */
 .cms-dist-label {
   text-align: left !important;
-  padding-left: 7px !important;
+  padding-left: 8px !important;
+  padding-right: 10px !important;
   font-weight: 700;
   background: #f8fafc;
   color: #334155;
-  width: 155px;
+  width: 185px;
   white-space: nowrap;
 }
 
@@ -2101,11 +2102,12 @@ button, input, select, textarea {
 
 .cms-analysis-metric {
   text-align: left !important;
-  padding-left: 7px !important;
+  padding-left: 8px !important;
+  padding-right: 10px !important;
   font-weight: 700;
   background: #f8fafc;
   color: #334155;
-  width: 155px;
+  width: 185px;
   white-space: nowrap;
 }
 

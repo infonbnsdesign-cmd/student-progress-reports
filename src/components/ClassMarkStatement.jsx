@@ -524,6 +524,12 @@ export default function ClassMarkStatement({
 
             {/* Mark Range Distribution Table */}
             <table className="cms-dist-table">
+              <colgroup>
+                <col style={{ width: '185px' }} />
+                {subjectStats.map((st) => (
+                  <col key={st.sub} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
                   <th className="cms-dist-label cms-analysis-head">Mark Range</th>
@@ -568,6 +574,12 @@ export default function ClassMarkStatement({
 
             {/* Results & Analysis Table */}
             <table className="cms-analysis-table">
+              <colgroup>
+                <col style={{ width: '185px' }} />
+                {subjectStats.map((st) => (
+                  <col key={st.sub} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
                   <th colSpan={activeSubjects.length + 1} className="cms-section-banner">
