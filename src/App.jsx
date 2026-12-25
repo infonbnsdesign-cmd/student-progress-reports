@@ -115,14 +115,12 @@ function ExamOrderList({ title, allExams, selectedExams, setSelectedExams }) {
 export default function App() {
   const [excelData, setExcelData] = useState(null);
   const [selectedClass, setSelectedClass] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState(null);
   const [selectedWts, setSelectedWts] = useState([]);
   const [selectedMts, setSelectedMts] = useState([]);
   const [selectedCpts, setSelectedCpts] = useState([]);
   const [selectedSpts, setSelectedSpts] = useState([]);
   const [selectedOthers, setSelectedOthers] = useState([]);
   const [selectedExamsByType, setSelectedExamsByType] = useState({});
-  const [showExamsWithoutAveraging, setShowExamsWithoutAveraging] = useState(false);
   const [consolidatedExams, setConsolidatedExams] = useState(['', '', '', '', '', '']); // R-1 to R-6
   const [showConsolidatedSubjectAverage, setShowConsolidatedSubjectAverage] = useState(true);
   const [selectedMarkStatementExam, setSelectedMarkStatementExam] = useState('');
@@ -169,7 +167,7 @@ export default function App() {
     return `${d}/${m}/${y}`;
   });
   const [theme, setTheme] = useState('light');
-  const [activeTab, setActiveTab] = useState('preview');
+  const [activeTab, setActiveTab] = useState('batch');
   const [isDragging, setIsDragging] = useState(false);
 
   // Load logo and school name from localStorage on mount
@@ -236,15 +234,12 @@ export default function App() {
         }
         setExcelData(parsed);
 
-        // Select first class, first student, and all detected exams by default
+        // Select first class and all detected exams by default
         const classes = Object.keys(parsed.classes);
         const defaultClass = classes[0];
         setSelectedClass(defaultClass);
 
         const classData = parsed.classes[defaultClass];
-        if (classData.students.length > 0) {
-          setSelectedStudent(classData.students[0]);
-        }
 
         // Set default selected exams by type
         const typesMap = {};
@@ -322,12 +317,6 @@ export default function App() {
     const className = e.target.value;
     setSelectedClass(className);
     const classData = excelData.classes[className];
-    
-    if (classData.students.length > 0) {
-      setSelectedStudent(classData.students[0]);
-    } else {
-      setSelectedStudent(null);
-    }
 
     // Reset exams list based on this class
     const typesMap = {};
@@ -365,14 +354,6 @@ export default function App() {
     );
     setAvgExamMode('AUTO');
     setSelectedAvgExams([]);
-  };
-
-  // Change selected student
-  const handleStudentChange = (e) => {
-    const val = e.target.value;
-    const classData = excelData.classes[selectedClass];
-    const student = classData.students.find(s => String(s.sno) === String(val));
-    if (student) setSelectedStudent(student);
   };
 
   // Toggle WT exam selection
@@ -668,58 +649,6 @@ export default function App() {
     }
   };
 
-  // Download single student report as A4 portrait PDF
-  const handleDownloadPdf = async () => {
-    const node = document.querySelector('.report-card');
-    if (!node) return;
-
-    const btn = document.getElementById('btn-download-pdf');
-    if (btn) { btn.textContent = '⏳ Generating...'; btn.disabled = true; }
-
-    try {
-      const canvas = await html2canvas(node, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-      });
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-
-      // A4 portrait in mm: 210 x 297
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = 210;
-      const pageH = 297;
-
-      // Scale image to fill A4 width, keep aspect ratio
-      const imgW = pageW;
-      const imgH = (canvas.height / canvas.width) * pageW;
-
-      // If taller than A4, scale down to fit height
-      let finalW = imgW;
-      let finalH = imgH;
-      if (imgH > pageH) {
-        finalH = pageH;
-        finalW = (canvas.width / canvas.height) * pageH;
-      }
-
-      const offsetX = (pageW - finalW) / 2;
-      const offsetY = (pageH - finalH) / 2;
-
-      pdf.addImage(imgData, 'JPEG', offsetX, offsetY, finalW, finalH);
-
-      const fileName = selectedStudent
-        ? `${selectedStudent.name.replace(/\s+/g, '_')}_${selectedClass}_Report.pdf`
-        : 'Report.pdf';
-      pdf.save(fileName);
-    } catch (err) {
-      console.error('PDF export failed', err);
-      alert('PDF generation failed. Please try again.');
-    } finally {
-      if (btn) { btn.textContent = '📄 Download PDF'; btn.disabled = false; }
-    }
-  };
-
   // Download Subject Consolidated Report as PNG (fitted to A4 Landscape 297mm x 210mm)
   const handleConsolidatedDownloadPng = async () => {
     const node = document.querySelector('.ccr-a4-page');
@@ -733,6 +662,7 @@ export default function App() {
     const prevZoom = table ? table.style.zoom : '';
     const prevWidth = node.style.width;
     const prevMinWidth = node.style.minWidth;
+    const prevHeight = node.style.height;
 
     try {
       // Exact A4 landscape dimensions at 96 DPI (297mm x 210mm)
@@ -741,6 +671,7 @@ export default function App() {
 
       node.style.width = `${a4Width}px`;
       node.style.minWidth = `${a4Width}px`;
+      node.style.height = `${a4Height}px`;
 
       // If table overflows horizontally (e.g. many exams selected), scale it to fit inside A4 landscape
       if (table && tableWrapper) {
@@ -751,17 +682,16 @@ export default function App() {
         }
       }
 
-      const captureHeight = Math.max(a4Height, node.scrollHeight);
-
       const dataUrl = await toPng(node, {
         cacheBust: true,
         backgroundColor: '#ffffff',
         width: a4Width,
-        height: captureHeight,
+        height: a4Height,
         pixelRatio: 2,
         style: {
           width: `${a4Width}px`,
           minWidth: `${a4Width}px`,
+          height: `${a4Height}px`,
           margin: '0',
           boxShadow: 'none',
           borderRadius: '0',
@@ -779,55 +709,9 @@ export default function App() {
       if (table) table.style.zoom = prevZoom;
       node.style.width = prevWidth;
       node.style.minWidth = prevMinWidth;
+      node.style.height = prevHeight;
       if (btn) { btn.textContent = '🖼️ Download PNG'; btn.disabled = false; }
     }
-  };
-
-  // Export report card to Image (PNG)
-  const handleExportPng = () => {
-    const node = document.querySelector('.report-card');
-    if (!node) return;
-
-    // Show a loading text or disable button temporarily
-    const btn = document.querySelector('.btn-export-image');
-    const originalText = btn ? btn.innerHTML : '';
-    if (btn) {
-      btn.innerHTML = 'Generating...';
-      btn.disabled = true;
-    }
-
-    // Use html-to-image to capture the A4 report card block
-    toPng(node, { 
-      cacheBust: true, 
-      backgroundColor: '#ffffff',
-      style: {
-        transform: 'scale(1)',
-        boxShadow: 'none',
-        borderRadius: '0'
-      }
-    })
-      .then((dataUrl) => {
-        const link = document.createElement('a');
-        const fileName = selectedStudent
-      ? `${selectedStudent.name.replace(/\s+/g, '_')}_${selectedClass}_Report.png`
-      : `${selectedClass || 'Class'}_Report.png`;
-        link.download = fileName;
-        link.href = dataUrl;
-        link.click();
-        
-        if (btn) {
-          btn.innerHTML = originalText;
-          btn.disabled = false;
-        }
-      })
-      .catch((error) => {
-        console.error('PNG Export failed', error);
-        alert('Failed to generate image. Please try using Chrome or Edge.');
-        if (btn) {
-          btn.innerHTML = originalText;
-          btn.disabled = false;
-        }
-      });
   };
 
   // Load demo data directly into memory
@@ -863,7 +747,6 @@ export default function App() {
     setSelectedClass("10-A");
     
     const classData = parsed.classes["10-A"];
-    setSelectedStudent(classData.students[0]);
 
     // Select all exams by default
     const typesMap = {};
@@ -1032,22 +915,6 @@ export default function App() {
                 ))}
               </select>
             </div>
-
-            {/* 4. Student Selector (only show in preview tab) */}
-            {activeTab === 'preview' && selectedStudent && (
-              <div className="control-group">
-                <label className="control-label">Select Student</label>
-                <select 
-                  className="select-input" 
-                  value={selectedStudent.sno} 
-                  onChange={handleStudentChange}
-                >
-                  {activeClassData.students.map(s => (
-                    <option key={s.sno} value={s.sno}>{s.name} (Roll: {s.sno})</option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             {/* 4b. Consolidated Report Exam Selectors (only in consolidated tab) */}
             {activeTab === 'consolidated' && activeClassData && (
@@ -1358,16 +1225,6 @@ export default function App() {
               <button className="btn btn-primary" onClick={handlePrint}>
                 <span>🖨️</span> Print Report
               </button>
-              {activeTab === 'preview' && (
-                <button className="btn btn-secondary btn-export-image" onClick={handleExportPng}>
-                  <span>🖼️</span> Export as PNG
-                </button>
-              )}
-              {activeTab === 'preview' && (
-                <button id="btn-download-pdf" className="btn btn-secondary" onClick={handleDownloadPdf}>
-                  📄 Download PDF
-                </button>
-              )}
             </div>
           </>
         ) : null}
@@ -1394,16 +1251,10 @@ export default function App() {
             {/* Top Navigation Tabs */}
             <div className="tabs-container">
               <button 
-                className={`tab ${activeTab === 'preview' ? 'active' : ''}`}
-                onClick={() => setActiveTab('preview')}
-              >
-                Single Student Report
-              </button>
-              <button 
                 className={`tab ${activeTab === 'batch' ? 'active' : ''}`}
                 onClick={() => setActiveTab('batch')}
               >
-                Batch Class Print ({activeClassData ? activeClassData.students.length : 0})
+                📚 Progress Report ({activeClassData ? activeClassData.students.length : 0})
               </button>
               <button 
                 className={`tab ${activeTab === 'consolidated' ? 'active' : ''}`}
@@ -1497,47 +1348,21 @@ export default function App() {
                         schoolName={schoolName}
                         logoUrl={logoUrl}
                         academicYear={academicYear}
+                        reportDate={reportDate}
                       />
                     </div>
                   </div>
                 ) : null
-              ) : activeTab === 'preview' ? (
-                selectedStudent && activeClassData ? (
-                  <div className="report-card-container">
-<ReportCard 
-                        student={selectedStudent} 
-                        classData={activeClassData} 
-                        selectedWts={selectedWts} 
-                        selectedMts={selectedMts} 
-                        selectedCpts={selectedCpts}
-                        selectedSpts={selectedSpts}
-                        selectedOthers={selectedOthers}
-                        selectedExamsByType={selectedExamsByType}
-                        graphExamType={graphExamType}
-                        selectedGraphExams={selectedGraphExams}
-                        avgExamMode={avgExamMode}
-                        selectedAvgExams={selectedAvgExams}
-                        sectionOrder={sectionOrder}
-                        logoUrl={logoUrl} 
-                        schoolName={schoolName}
-                        academicYear={academicYear}
-                        reportDate={reportDate}
-                        showExamsWithoutAveraging={showExamsWithoutAveraging}
-                      />
-                  </div>
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '40px' }}>No student records found in sheet.</div>
-                )
               ) : (
                 activeClassData ? (
                   <div className="batch-container">
                     <div className="preview-header" style={{ width: '100%' }}>
                       <div>
-                        <h2 style={{ fontSize: '20px' }}>Class Batch Report Generation</h2>
+                        <h2 style={{ fontSize: '20px' }}>Progress Report</h2>
                         <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '4px' }}>
                           {isCacmaClass
-                            ? <>Previewing all student reports for class <strong>{selectedClass}</strong>. Two reports are printed per A4 sheet (A5 size each) — cut the A4 in half after printing.</>
-                            : <>Previewing all student reports for class <strong>{selectedClass}</strong>. Pressing Print will print all reports sequentially (with A4 page breaks).</>}
+                            ? <>Progress Report for class <strong>{selectedClass}</strong>. Two reports are printed per A4 sheet (A5 size each) — cut the A4 in half after printing.</>
+                            : <>Progress Report for class <strong>{selectedClass}</strong>. Pressing Print will print all reports sequentially (with A4 page breaks).</>}
                         </p>
                       </div>
                       <div className="preview-actions">

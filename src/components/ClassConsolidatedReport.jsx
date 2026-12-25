@@ -1,10 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 
 /**
  * ClassConsolidatedReport — Renders a class-level consolidated marks report
- * in A4 Landscape orientation matching the visual language of the ReportCard.
- * Features: decorative bands, framed logo, school header with subtitle,
- * class+students on the right, and exam-name row in the table.
+ * in A4 Landscape orientation matching the visual language of ReportCard & ClassMarkStatement.
+ * Features: decorative bands, framed logo, school header with subtitle & date,
+ * bio pill bar, modern table styling, and auto-fit A4 landscape sizing.
  */
 export default function ClassConsolidatedReport({
   classData,
@@ -13,6 +13,7 @@ export default function ClassConsolidatedReport({
   schoolName = "NAVA BHARATH NATIONAL SCHOOL",
   logoUrl,
   academicYear = "2026-27",
+  reportDate = new Date().toLocaleDateString('en-GB'),
 }) {
   const reportRef = useRef(null);
   const { className, subjects, students, exams, hasTargets, targetMaxMarks } = classData;
@@ -161,6 +162,38 @@ export default function ClassConsolidatedReport({
     return '';
   };
 
+  const densityStyle = useMemo(() => {
+    const n = (students || []).length;
+    if (n <= 15) {
+      return {
+        '--ccr-font': '9pt',
+        '--ccr-pad': '4px 3px',
+      };
+    }
+    if (n <= 22) {
+      return {
+        '--ccr-font': '8.2pt',
+        '--ccr-pad': '3px 2px',
+      };
+    }
+    if (n <= 28) {
+      return {
+        '--ccr-font': '7.5pt',
+        '--ccr-pad': '2.2px 1.5px',
+      };
+    }
+    if (n <= 33) {
+      return {
+        '--ccr-font': '7pt',
+        '--ccr-pad': '1.6px 1.5px',
+      };
+    }
+    return {
+      '--ccr-font': '6.4pt',
+      '--ccr-pad': '1.1px 1px',
+    };
+  }, [students]);
+
   return (
     <div className="ccr-a4-landscape-container">
       <style>{`
@@ -172,48 +205,46 @@ export default function ClassConsolidatedReport({
         }
       `}</style>
 
-      <div className="ccr-a4-page" ref={reportRef}>
+      <div className="ccr-a4-page" ref={reportRef} style={densityStyle}>
 
         {/* TOP COLOUR BAND */}
         <div className="ccr-top-band" />
 
-        {/* SCHOOL HEADER */}
+        {/* SCHOOL HEADER (exact ReportCard / ClassMarkStatement format: framed logo left, right-aligned school info) */}
         <div className="ccr-report-header">
-
-          {/* Left: Logo */}
-          <div className="ccr-logo-container">
-            {logoUrl
-              ? <img src={logoUrl} alt="School Logo" className="ccr-logo-img" />
-              : <div className="ccr-default-logo">&#x1F3EB;</div>
-            }
+          <div className="school-logo-container">
+            <div className="school-logo-inner-frame">
+              {logoUrl ? (
+                <img src={logoUrl} alt="School Logo" className="school-logo" />
+              ) : (
+                <div className="default-logo-placeholder">🏫</div>
+              )}
+            </div>
           </div>
 
-          {/* Centre: School name & subtitle */}
-          <div className="ccr-school-info">
-            <h2 className="ccr-school-name">{schoolName}</h2>
-            <p className="ccr-report-subtitle">
-              Subject-wise Exam Comparison Report{' '}
-              <span className="ccr-subtitle-pipe">|</span>{' '}
-              <span className="ccr-subtitle-year">{academicYear}</span>
+          <div className="school-info">
+            <h2>{schoolName}</h2>
+            <p className="report-subtitle">
+              Subject-wise Exam Comparison Report <span className="subtitle-pipe">|</span>{' '}
+              <span className="subtitle-year">{academicYear}</span>
             </p>
-            <div className="ccr-grade-heading">
-              GRADE {className.toUpperCase()} &mdash; TARGET &amp; REVIEW MARKS
-            </div>
+            <p className="report-date">Report Generated Date: {reportDate}</p>
           </div>
+        </div>
 
-          {/* Right: Class & Students count */}
-          <div className="ccr-header-meta">
-            <div className="ccr-meta-item">
-              <span className="ccr-meta-label">CLASS</span>
-              <span className="ccr-meta-value">{className}</span>
-            </div>
-            <div className="ccr-meta-divider" />
-            <div className="ccr-meta-item">
-              <span className="ccr-meta-label">STUDENTS</span>
-              <span className="ccr-meta-value">{students.length}</span>
-            </div>
+        {/* META BIO BAR (exact ReportCard / ClassMarkStatement pill bar) */}
+        <div className="ccr-bio-bar">
+          <div className="bio-item">
+            <span className="bio-label">CLASS:</span>
+            <span className="bio-value">{className}</span>
           </div>
-
+          <div className="bio-item ccr-bio-center">
+            <span className="bio-value">GRADE {(className || '').toUpperCase()} &mdash; TARGET &amp; REVIEW MARKS</span>
+          </div>
+          <div className="bio-item">
+            <span className="bio-label">STUDENTS:</span>
+            <span className="bio-value">{students.length}</span>
+          </div>
         </div>
 
         {/* CONSOLIDATED MARKS TABLE */}
