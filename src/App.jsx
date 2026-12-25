@@ -4,6 +4,7 @@ import { parseExcelWorkbook, getExamTypeLabel } from './utils/excelParser';
 import { downloadSampleExcel } from './utils/sampleData';
 import ReportCard from './components/ReportCard';
 import ClassConsolidatedReport from './components/ClassConsolidatedReport';
+import ClassMarkStatement from './components/ClassMarkStatement';
 import { toPng } from 'html-to-image';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -124,6 +125,34 @@ export default function App() {
   const [showExamsWithoutAveraging, setShowExamsWithoutAveraging] = useState(false);
   const [consolidatedExams, setConsolidatedExams] = useState(['', '', '', '', '', '']); // R-1 to R-6
   const [showConsolidatedSubjectAverage, setShowConsolidatedSubjectAverage] = useState(true);
+  const [selectedMarkStatementExam, setSelectedMarkStatementExam] = useState('');
+  const [showSubjectTeachers, setShowSubjectTeachers] = useState(true);
+  const [subjectTeachersMap, setSubjectTeachersMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem('progressify_subject_teachers');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const handleSubjectTeacherChange = (className, subject, teacherName) => {
+    setSubjectTeachersMap(prev => {
+      const next = {
+        ...prev,
+        [className]: {
+          ...(prev[className] || {}),
+          [subject]: teacherName
+        }
+      };
+      try {
+        localStorage.setItem('progressify_subject_teachers', JSON.stringify(next));
+      } catch (err) {
+        console.warn('Could not persist subject teachers to localStorage:', err);
+      }
+      return next;
+    });
+  };
   const [graphExamType, setGraphExamType] = useState('AUTO');
   const [selectedGraphExams, setSelectedGraphExams] = useState([]);
   const [avgExamMode, setAvgExamMode] = useState('AUTO');
@@ -233,6 +262,7 @@ export default function App() {
         setSelectedOthers(typesMap['OTHER'] || []);
         // Auto-select first 6 exams for consolidated report
         const allExamNames = Object.keys(classData.exams);
+        setSelectedMarkStatementExam(allExamNames[0] || '');
         setConsolidatedExams([
           allExamNames[0] || '',
           allExamNames[1] || '',
@@ -315,6 +345,7 @@ export default function App() {
     setSelectedOthers(typesMap['OTHER'] || []);
     // Reset consolidated exams for new class (up to 6)
     const allExamNames = Object.keys(classData.exams);
+    setSelectedMarkStatementExam(allExamNames[0] || '');
     setConsolidatedExams([
       allExamNames[0] || '',
       allExamNames[1] || '',
@@ -506,6 +537,83 @@ export default function App() {
   // Print function
   const handlePrint = () => {
     window.print();
+  };
+
+  // Download Class Mark Statement as A4 Portrait PDF
+  const handleMarkStatementDownloadPdf = async () => {
+    const node = document.querySelector('.cms-a4-page');
+    if (!node) return;
+
+    const btn = document.getElementById('btn-mark-statement-pdf');
+    if (btn) { btn.textContent = '⏳ Generating...'; btn.disabled = true; }
+
+    try {
+      const canvas = await html2canvas(node, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageW = 210;
+      const pageH = 297;
+
+      const imgW = pageW;
+      const imgH = (canvas.height / canvas.width) * pageW;
+
+      let finalW = imgW;
+      let finalH = imgH;
+      if (imgH > pageH) {
+        finalH = pageH;
+        finalW = (canvas.width / canvas.height) * pageH;
+      }
+
+      const offsetX = (pageW - finalW) / 2;
+      const offsetY = (pageH - finalH) / 2;
+
+      pdf.addImage(imgData, 'JPEG', offsetX, offsetY, finalW, finalH);
+      const examSlug = (selectedMarkStatementExam || 'Exam').replace(/\s+/g, '_');
+      pdf.save(`${selectedClass || 'Class'}_${examSlug}_Mark_Statement.pdf`);
+    } catch (err) {
+      console.error('Mark statement PDF export failed', err);
+      alert('PDF generation failed. Please try again.');
+    } finally {
+      if (btn) { btn.textContent = '📄 Download PDF'; btn.disabled = false; }
+    }
+  };
+
+  // Download Class Mark Statement as PNG
+  const handleMarkStatementDownloadPng = async () => {
+    const node = document.querySelector('.cms-a4-page');
+    if (!node) return;
+
+    const btn = document.getElementById('btn-mark-statement-png');
+    if (btn) { btn.textContent = '⏳ Generating...'; btn.disabled = true; }
+
+    try {
+      const dataUrl = await toPng(node, {
+        cacheBust: true,
+        backgroundColor: '#ffffff',
+        pixelRatio: 2,
+        style: {
+          margin: '0',
+          boxShadow: 'none',
+          borderRadius: '0',
+        },
+      });
+      const link = document.createElement('a');
+      const examSlug = (selectedMarkStatementExam || 'Exam').replace(/\s+/g, '_');
+      link.download = `${selectedClass || 'Class'}_${examSlug}_Mark_Statement.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Mark statement PNG export failed', err);
+      alert('Failed to generate PNG. Please try using Chrome or Edge.');
+    } finally {
+      if (btn) { btn.textContent = '🖼️ Download PNG'; btn.disabled = false; }
+    }
   };
 
   // Download all batch student reports as a multi-page A4 portrait PDF
@@ -772,6 +880,7 @@ export default function App() {
     setSelectedSpts(typesMap['SPT'] || []);
     setSelectedOthers(typesMap['OTHER'] || []);
     const allExamNames = Object.keys(classData.exams);
+    setSelectedMarkStatementExam(allExamNames[0] || '');
     setConsolidatedExams([
       allExamNames[0] || '',
       allExamNames[1] || '',
@@ -985,6 +1094,60 @@ export default function App() {
                     <option value="SHOW">Show Average for each Subject</option>
                     <option value="HIDE">Hide Subject Average</option>
                   </select>
+                </div>
+              </>
+            )}
+
+            {/* 4d. Class Mark Statement Controls (only in markStatement tab) */}
+            {activeTab === 'markStatement' && activeClassData && (
+              <>
+                <div className="control-group">
+                  <label className="control-label">Select Exam</label>
+                  <select
+                    className="select-input"
+                    value={selectedMarkStatementExam}
+                    onChange={(e) => setSelectedMarkStatementExam(e.target.value)}
+                  >
+                    {Object.values(activeClassData.exams).map(exam => (
+                      <option key={exam.name} value={exam.name}>
+                        {exam.name} ({exam.type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="control-group">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <label className="control-label" style={{ margin: 0 }}>Subject Teachers</label>
+                    <label className="checkbox-item" style={{ padding: 0, fontSize: '12px' }}>
+                      <input
+                        type="checkbox"
+                        className="checkbox-input"
+                        checked={showSubjectTeachers}
+                        onChange={(e) => setShowSubjectTeachers(e.target.checked)}
+                      />
+                      <span>Show</span>
+                    </label>
+                  </div>
+                  {showSubjectTeachers && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {activeClassData.subjects.map(sub => (
+                        <div key={sub} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '12px', fontWeight: 600, minWidth: '52px', color: 'var(--text-muted)' }}>
+                            {sub}
+                          </span>
+                          <input
+                            type="text"
+                            className="select-input"
+                            style={{ padding: '6px 10px', fontSize: '12.5px' }}
+                            placeholder={`Teacher for ${sub}`}
+                            value={(subjectTeachersMap[selectedClass] && subjectTeachersMap[selectedClass][sub]) || ''}
+                            onChange={(e) => handleSubjectTeacherChange(selectedClass, sub, e.target.value)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -1248,11 +1411,60 @@ export default function App() {
               >
                 📊 Subject Consolidated Report
               </button>
+              <button 
+                className={`tab ${activeTab === 'markStatement' ? 'active' : ''}`}
+                onClick={() => setActiveTab('markStatement')}
+              >
+                📋 Class Mark Statement
+              </button>
             </div>
 
             {/* Dynamic Card Area */}
             <div className="glass-card">
-              {activeTab === 'consolidated' ? (
+              {activeTab === 'markStatement' ? (
+                activeClassData ? (
+                  <div className="mark-statement-tab-wrapper">
+                    <div className="preview-header">
+                      <div>
+                        <h2 style={{ fontSize: '20px' }}>Class Mark Statement &amp; Analysis</h2>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '4px' }}>
+                          Single-exam A4 Portrait mark statement &amp; analysis for class <strong>{selectedClass}</strong>.
+                        </p>
+                      </div>
+                      <div className="preview-actions">
+                        <button className="btn btn-primary" onClick={handlePrint} style={{ width: 'auto' }}>
+                          🖨️ Print Report
+                        </button>
+                        <button
+                          id="btn-mark-statement-pdf"
+                          className="btn btn-secondary"
+                          onClick={handleMarkStatementDownloadPdf}
+                          style={{ width: 'auto' }}
+                        >
+                          📄 Download PDF
+                        </button>
+                        <button
+                          id="btn-mark-statement-png"
+                          className="btn btn-secondary btn-export-image"
+                          onClick={handleMarkStatementDownloadPng}
+                          style={{ width: 'auto' }}
+                        >
+                          🖼️ Download PNG
+                        </button>
+                      </div>
+                    </div>
+                    <ClassMarkStatement
+                      classData={activeClassData}
+                      examName={selectedMarkStatementExam}
+                      schoolName={schoolName}
+                      logoUrl={logoUrl}
+                      academicYear={academicYear}
+                      subjectTeachers={subjectTeachersMap[selectedClass] || {}}
+                      showSubjectTeachers={showSubjectTeachers}
+                    />
+                  </div>
+                ) : null
+              ) : activeTab === 'consolidated' ? (
                 activeClassData ? (
                   <div className="consolidated-tab-wrapper">
                     <div className="preview-header">
