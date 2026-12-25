@@ -445,10 +445,6 @@ export default function ClassMarkStatement({
                   {subjectStats.map((st) => (
                     <td key={st.sub} className="cms-dist-val">{st.band80}</td>
                   ))}
-                  <td rowSpan={5} className="cms-dist-strength-box">
-                    <div>TOTAL</div>
-                    <div>STRENGTH: {students.length}</div>
-                  </td>
                 </tr>
                 <tr>
                   <td className="cms-dist-label">{bandLabels[1]}</td>
@@ -469,7 +465,7 @@ export default function ClassMarkStatement({
                   ))}
                 </tr>
                 <tr className="cms-dist-total-row">
-                  <td className="cms-dist-label">TOTAL STRENGTH</td>
+                  <td className="cms-dist-label">TOTAL APPEARED</td>
                   {subjectStats.map((st) => (
                     <td key={st.sub} className="cms-dist-val">{st.presentCount}</td>
                   ))}
@@ -481,8 +477,11 @@ export default function ClassMarkStatement({
             <table className="cms-analysis-table">
               <thead>
                 <tr>
-                  <th colSpan={activeSubjects.length + 2} className="cms-section-banner">
-                    Results &amp; Analysis
+                  <th colSpan={activeSubjects.length + 1} className="cms-section-banner">
+                    <div className="cms-banner-inner">
+                      <span>Results &amp; Analysis</span>
+                      <span className="cms-pass-pill">{passMarkNote}</span>
+                    </div>
                   </th>
                 </tr>
               </thead>
@@ -494,9 +493,6 @@ export default function ClassMarkStatement({
                       {st.sub}
                     </td>
                   ))}
-                  <td rowSpan={6} className="cms-analysis-pass-box">
-                    {passMarkNote}
-                  </td>
                 </tr>
                 <tr>
                   <td className="cms-analysis-metric">Pass Percentage</td>

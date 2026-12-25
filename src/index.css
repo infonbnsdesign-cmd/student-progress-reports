@@ -2058,8 +2058,28 @@ button, input, select, textarea {
   font-size: 7.5pt;
   letter-spacing: 0.6px;
   text-transform: uppercase;
-  padding: 3px 6px !important;
+  padding: 3px 8px !important;
   border-color: #1e3a8a !important;
+}
+
+.cms-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.cms-pass-pill {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fef3c7;
+  font-size: 6.8pt;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  text-transform: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .cms-analysis-metric {
