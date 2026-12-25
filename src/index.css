@@ -2043,7 +2043,8 @@ button, input, select, textarea {
   font-weight: 700;
   background: #f8fafc;
   color: #334155;
-  width: 134px;
+  width: 155px;
+  white-space: nowrap;
 }
 
 .cms-dist-val {
@@ -2104,7 +2105,8 @@ button, input, select, textarea {
   font-weight: 700;
   background: #f8fafc;
   color: #334155;
-  width: 134px;
+  width: 155px;
+  white-space: nowrap;
 }
 
 .cms-analysis-head {
