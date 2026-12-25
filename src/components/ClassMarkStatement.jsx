@@ -360,38 +360,38 @@ export default function ClassMarkStatement({
 
   const densityStyle = useMemo(() => {
     const n = studentRows.length;
-    if (n <= 18) {
+    if (n <= 20) {
       return {
-        '--cms-font': '9pt',
-        '--cms-pad': '3.2px 4px',
-        '--cms-gap': '6px',
-      };
-    }
-    if (n <= 25) {
-      return {
-        '--cms-font': '8.4pt',
-        '--cms-pad': '2.6px 4px',
+        '--cms-font': '8.8pt',
+        '--cms-pad': '2.8px 4px',
         '--cms-gap': '5px',
       };
     }
-    if (n <= 30) {
+    if (n <= 26) {
       return {
-        '--cms-font': '7.8pt',
+        '--cms-font': '8pt',
         '--cms-pad': '2.1px 3.5px',
         '--cms-gap': '4px',
       };
     }
-    if (n <= 33) {
+    if (n <= 30) {
       return {
         '--cms-font': '7.4pt',
-        '--cms-pad': '1.7px 3px',
+        '--cms-pad': '1.6px 3px',
         '--cms-gap': '3.5px',
       };
     }
+    if (n <= 33) {
+      return {
+        '--cms-font': '7pt',
+        '--cms-pad': '1.3px 2.8px',
+        '--cms-gap': '3px',
+      };
+    }
     return {
-      '--cms-font': '6.6pt',
-      '--cms-pad': '1.1px 2.5px',
-      '--cms-gap': '3px',
+      '--cms-font': '6.4pt',
+      '--cms-pad': '1px 2.5px',
+      '--cms-gap': '2.5px',
     };
   }, [studentRows.length]);
 
@@ -627,21 +627,25 @@ export default function ClassMarkStatement({
               <div className="cms-chart-card">
                 <div className="cms-chart-title">Subject Average Comparison</div>
                 <div className="cms-chart-canvas-wrap">
-                  <Bar
-                    data={avgChartData}
-                    options={avgChartOptions}
-                    plugins={[avgBarLabelPlugin]}
-                  />
+                  <div className="cms-chart-inner">
+                    <Bar
+                      data={avgChartData}
+                      options={avgChartOptions}
+                      plugins={[avgBarLabelPlugin]}
+                    />
+                  </div>
                 </div>
               </div>
               <div className="cms-chart-card">
                 <div className="cms-chart-title">Pass Percentage Comparison</div>
                 <div className="cms-chart-canvas-wrap">
-                  <Bar
-                    data={passChartData}
-                    options={passChartOptions}
-                    plugins={[pctBarLabelPlugin]}
-                  />
+                  <div className="cms-chart-inner">
+                    <Bar
+                      data={passChartData}
+                      options={passChartOptions}
+                      plugins={[pctBarLabelPlugin]}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
