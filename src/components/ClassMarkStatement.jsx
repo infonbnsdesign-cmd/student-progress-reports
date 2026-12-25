@@ -12,6 +12,33 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
+const SHORT_SUBJECT_MAP = {
+  ENGLISH: 'ENG', ENG: 'ENG',
+  LANGUAGE: 'LAN', LAN: 'LAN',
+  TAMIL: 'TAM', TAM: 'TAM',
+  HINDI: 'HIN', HIN: 'HIN',
+  PHYSICS: 'PHY', PHY: 'PHY',
+  CHEMISTRY: 'CHE', CHE: 'CHE', CHEM: 'CHE',
+  MATHEMATICS: 'MAT', MATHS: 'MAT', MATH: 'MAT', MAT: 'MAT',
+  BIOLOGY: 'BIO', BIO: 'BIO',
+  BOTANY: 'BOT', BOT: 'BOT',
+  ZOOLOGY: 'ZOO', ZOO: 'ZOO',
+  'COMPUTER SCIENCE': 'CS', COMPUTER: 'CS', 'COMP SCI': 'CS', COMPSCI: 'CS', CS: 'CS', 'C.S': 'CS',
+  SCIENCE: 'SCI', SCI: 'SCI',
+  SOCIAL: 'SOC', 'SOCIAL SCIENCE': 'SOC', SOCI: 'SOC', SOC: 'SOC',
+  ACCOUNTANCY: 'ACC', ACCOUNTS: 'ACC', ACC: 'ACC',
+  ECONOMICS: 'ECO', ECO: 'ECO',
+  'BUSINESS STUDIES': 'BST', 'B.STD': 'BST', BST: 'BST',
+  COMMERCE: 'COM', COM: 'COM',
+  INFORMATICS: 'IP', IP: 'IP',
+};
+
+const getShortSubjectLabel = (sub) => {
+  const upper = (sub || '').toString().trim().toUpperCase();
+  if (SHORT_SUBJECT_MAP[upper]) return SHORT_SUBJECT_MAP[upper];
+  return upper.length > 5 ? upper.slice(0, 4) : upper;
+};
+
 const isNumeric = (val) => typeof val === 'number' && !Number.isNaN(val);
 
 const formatCell = (val) => {
@@ -229,8 +256,13 @@ export default function ClassMarkStatement({
     ? `Pass Mark ${Math.round(uniformMax * 0.4)} Out of ${uniformMax} (40%)`
     : 'Pass Mark: 40%';
 
+  const shortSubjectLabels = useMemo(
+    () => activeSubjects.map(getShortSubjectLabel),
+    [activeSubjects]
+  );
+
   const avgChartData = useMemo(() => ({
-    labels: activeSubjects,
+    labels: shortSubjectLabels,
     datasets: [
       {
         label: 'Subject Average',
@@ -242,7 +274,7 @@ export default function ClassMarkStatement({
         barPercentage: 0.55,
       },
     ],
-  }), [activeSubjects, subjectStats]);
+  }), [shortSubjectLabels, subjectStats]);
 
   const avgChartMax = useMemo(() => {
     const maxVal = Math.max(...subjectStats.map((s) => (s.avg !== null ? s.avg : 0)), 10);
@@ -261,7 +293,13 @@ export default function ClassMarkStatement({
     scales: {
       x: {
         grid: { display: false },
-        ticks: { font: { size: 9, weight: 'bold' }, color: '#1e293b' },
+        ticks: {
+          font: { size: 8.5, weight: 'bold' },
+          color: '#1e293b',
+          maxRotation: 0,
+          minRotation: 0,
+          autoSkip: false,
+        },
       },
       y: {
         beginAtZero: true,
@@ -273,7 +311,7 @@ export default function ClassMarkStatement({
   }), [avgChartMax]);
 
   const passChartData = useMemo(() => ({
-    labels: activeSubjects,
+    labels: shortSubjectLabels,
     datasets: [
       {
         label: 'Pass Percentage',
@@ -285,7 +323,7 @@ export default function ClassMarkStatement({
         barPercentage: 0.55,
       },
     ],
-  }), [activeSubjects, subjectStats]);
+  }), [shortSubjectLabels, subjectStats]);
 
   const passChartOptions = useMemo(() => ({
     animation: false,
@@ -298,7 +336,13 @@ export default function ClassMarkStatement({
     scales: {
       x: {
         grid: { display: false },
-        ticks: { font: { size: 9, weight: 'bold' }, color: '#1e293b' },
+        ticks: {
+          font: { size: 8.5, weight: 'bold' },
+          color: '#1e293b',
+          maxRotation: 0,
+          minRotation: 0,
+          autoSkip: false,
+        },
       },
       y: {
         min: 0,
