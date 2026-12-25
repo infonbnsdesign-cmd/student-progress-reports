@@ -458,15 +458,6 @@ export default function ClassMarkStatement({
         <div className="cms-main-content">
           {/* Main Mark Table */}
           <table className="cms-mark-table">
-            <colgroup>
-              <col style={{ width: '24px' }} />
-              <col style={{ width: '156px' }} />
-              {activeSubjects.map((sub) => (
-                <col key={`col-m-${sub}`} />
-              ))}
-              <col style={{ width: '40px' }} />
-              <col style={{ width: '38px' }} />
-            </colgroup>
             <thead>
               <tr>
                 <th className="cms-th-no">No.</th>
@@ -531,22 +522,22 @@ export default function ClassMarkStatement({
               </tbody>
             </table>
 
-            {/* Mark Range Distribution Table (columns aligned straight under subjects) */}
+            {/* Mark Range Distribution Table */}
             <table className="cms-dist-table">
-              <colgroup>
-                <col style={{ width: '180px' }} />
-                {activeSubjects.map((sub) => (
-                  <col key={`col-d-${sub}`} />
-                ))}
-                <col style={{ width: '78px' }} />
-              </colgroup>
+              <thead>
+                <tr>
+                  <th className="cms-dist-label cms-analysis-head">Mark Range</th>
+                  {subjectStats.map((st) => (
+                    <th key={st.sub} className="cms-dist-val cms-analysis-head">{st.sub}</th>
+                  ))}
+                </tr>
+              </thead>
               <tbody>
                 <tr>
                   <td className="cms-dist-label">{bandLabels[0]}</td>
                   {subjectStats.map((st) => (
                     <td key={st.sub} className="cms-dist-val">{st.band80}</td>
                   ))}
-                  <td rowSpan={5} className="cms-col-spacer" />
                 </tr>
                 <tr>
                   <td className="cms-dist-label">{bandLabels[1]}</td>
@@ -575,15 +566,8 @@ export default function ClassMarkStatement({
               </tbody>
             </table>
 
-            {/* Results & Analysis Table (columns aligned straight under subjects) */}
+            {/* Results & Analysis Table */}
             <table className="cms-analysis-table">
-              <colgroup>
-                <col style={{ width: '180px' }} />
-                {activeSubjects.map((sub) => (
-                  <col key={`col-a-${sub}`} />
-                ))}
-                <col style={{ width: '78px' }} />
-              </colgroup>
               <thead>
                 <tr>
                   <th colSpan={activeSubjects.length + 1} className="cms-section-banner">
@@ -592,7 +576,6 @@ export default function ClassMarkStatement({
                       <span className="cms-pass-pill">{passMarkNote}</span>
                     </div>
                   </th>
-                  <th className="cms-col-spacer" />
                 </tr>
               </thead>
               <tbody>
@@ -603,7 +586,6 @@ export default function ClassMarkStatement({
                       {st.sub}
                     </td>
                   ))}
-                  <td rowSpan={6} className="cms-col-spacer" />
                 </tr>
                 <tr>
                   <td className="cms-analysis-metric">Pass Percentage</td>
