@@ -65,9 +65,10 @@ const pctBarLabelPlugin = createBarLabelPlugin('%');
 export default function ClassMarkStatement({
   classData,
   examName,
-  schoolName = 'NAVA BHARATH NATIONAL SCHOOL',
+  schoolName = 'Nava Bharath National School',
   logoUrl,
   academicYear = '2026-27',
+  reportDate = new Date().toLocaleDateString('en-GB'),
   subjectTeachers = {},
   showSubjectTeachers = true,
 }) {
@@ -328,44 +329,44 @@ export default function ClassMarkStatement({
   return (
     <div className="cms-a4-container">
       <div className="cms-a4-page">
-        {/* TOP COLOUR BAND (matches ClassConsolidatedReport) */}
+        {/* TOP COLOUR BAND (matches ReportCard) */}
         <div className="cms-top-band" />
 
-        {/* SCHOOL HEADER (matches ClassConsolidatedReport pattern) */}
+        {/* SCHOOL HEADER (exact ReportCard format: framed logo left, right-aligned school info) */}
         <div className="cms-report-header">
-          {/* Left: Logo */}
-          <div className="ccr-logo-container">
-            {logoUrl ? (
-              <img src={logoUrl} alt="School Logo" className="cms-logo-img" />
-            ) : (
-              <div className="ccr-default-logo">&#x1F3EB;</div>
-            )}
+          <div className="school-logo-container">
+            <div className="school-logo-inner-frame">
+              {logoUrl ? (
+                <img src={logoUrl} alt="School Logo" className="school-logo" />
+              ) : (
+                <div className="default-logo-placeholder">🏫</div>
+              )}
+            </div>
           </div>
 
-          {/* Centre: School name, subtitle & exam/grade heading */}
-          <div className="ccr-school-info">
-            <h2 className="cms-school-name">{schoolName}</h2>
-            <p className="ccr-report-subtitle">
-              Class Mark Statement &amp; Analysis{' '}
-              <span className="ccr-subtitle-pipe">|</span>{' '}
-              <span className="ccr-subtitle-year">{academicYear}</span>
+          <div className="school-info">
+            <h2>{schoolName}</h2>
+            <p className="report-subtitle">
+              Class Mark Statement &amp; Analysis <span className="subtitle-pipe">|</span>{' '}
+              <span className="subtitle-year">{academicYear}</span>
             </p>
-            <div className="cms-grade-heading">
-              GRADE {className.toUpperCase()} &mdash; {(examName || '').toUpperCase()}
-            </div>
+            <p className="report-date">Report Generated Date: {reportDate}</p>
           </div>
+        </div>
 
-          {/* Right: Class & Students count */}
-          <div className="ccr-header-meta">
-            <div className="ccr-meta-item">
-              <span className="ccr-meta-label">CLASS</span>
-              <span className="ccr-meta-value">{className}</span>
-            </div>
-            <div className="ccr-meta-divider" />
-            <div className="ccr-meta-item">
-              <span className="ccr-meta-label">STUDENTS</span>
-              <span className="ccr-meta-value">{students.length}</span>
-            </div>
+        {/* META BIO BAR (exact ReportCard pill bar: CLASS on left, EXAM center, STUDENTS on right) */}
+        <div className="cms-bio-bar">
+          <div className="bio-item">
+            <span className="bio-label">CLASS:</span>
+            <span className="bio-value">{className}</span>
+          </div>
+          <div className="bio-item">
+            <span className="bio-label">EXAM:</span>
+            <span className="bio-value">{(examName || '').toUpperCase()}</span>
+          </div>
+          <div className="bio-item">
+            <span className="bio-label">STUDENTS:</span>
+            <span className="bio-value">{students.length}</span>
           </div>
         </div>
 

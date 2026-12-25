@@ -1459,6 +1459,7 @@ export default function App() {
                       schoolName={schoolName}
                       logoUrl={logoUrl}
                       academicYear={academicYear}
+                      reportDate={reportDate}
                       subjectTeachers={subjectTeachersMap[selectedClass] || {}}
                       showSubjectTeachers={showSubjectTeachers}
                     />

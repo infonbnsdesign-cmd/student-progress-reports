@@ -1807,43 +1807,61 @@ button, input, select, textarea {
   flex-shrink: 0;
 }
 
-/* ── School Header (match .ccr-report-header) ── */
+/* ── School Header (exact ReportCard format) ── */
 .cms-report-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 2px solid #2563eb;
-  padding: 4px 0 6px;
+  padding: 6px 0 7px;
   margin-top: 2px;
   flex-shrink: 0;
 }
 
-.cms-logo-img {
-  max-width: 140px;
-  max-height: 42px;
-  height: 38px;
-  object-fit: contain;
+.cms-report-header .school-logo-inner-frame {
+  padding: 4px 10px;
 }
 
-.cms-school-name {
-  font-family: var(--font-heading), 'Outfit', sans-serif;
-  font-size: 17px;
-  font-weight: 900;
-  color: #0f172a;
-  letter-spacing: -0.01em;
-  margin: 0;
-  line-height: 1.15;
-  text-transform: uppercase;
+.cms-report-header .school-logo {
+  max-height: 44px;
+  max-width: 170px;
 }
 
-.cms-grade-heading {
-  font-family: var(--font-heading), 'Outfit', sans-serif;
-  font-size: 9pt;
+.cms-report-header .school-info h2 {
+  font-size: 20px;
+  margin-bottom: 1px;
+}
+
+.cms-report-header .report-subtitle {
+  font-size: 11.5px;
+}
+
+.cms-report-header .report-date {
+  font-size: 10px;
+}
+
+/* ── Bio Pill Bar (matches .report-bio) ── */
+.cms-bio-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 50%, #eff6ff 100%);
+  padding: 5px 14px;
+  border-radius: 7px;
+  border: 1px solid #bfdbfe;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.cms-bio-bar .bio-label {
   font-weight: 800;
-  color: #dc2626;
+  color: #4f46e5;
   letter-spacing: 0.4px;
-  margin-top: 2px;
-  text-transform: uppercase;
+}
+
+.cms-bio-bar .bio-value {
+  font-weight: 800;
+  color: #0f172a;
 }
 
 .cms-main-content {
@@ -1864,6 +1882,9 @@ button, input, select, textarea {
   color: #0f172a;
   font-size: 7pt;
   line-height: 1.18;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .cms-mark-table th,
