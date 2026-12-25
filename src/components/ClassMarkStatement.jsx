@@ -358,6 +358,52 @@ export default function ClassMarkStatement({
     },
   }), []);
 
+  const densityStyle = useMemo(() => {
+    const n = studentRows.length;
+    if (n <= 24) {
+      return {
+        '--cms-font': '7.4pt',
+        '--cms-pad': '2.4px 3px',
+        '--cms-chart-h': showSubjectTeachers ? '108px' : '130px',
+        '--cms-gap': '5px',
+      };
+    }
+    if (n <= 30) {
+      return {
+        '--cms-font': '6.8pt',
+        '--cms-pad': '1.7px 3px',
+        '--cms-chart-h': showSubjectTeachers ? '92px' : '114px',
+        '--cms-gap': '4px',
+      };
+    }
+    if (n <= 36) {
+      return {
+        '--cms-font': '6.3pt',
+        '--cms-pad': '1.1px 2.5px',
+        '--cms-chart-h': showSubjectTeachers ? '78px' : '96px',
+        '--cms-gap': '3px',
+      };
+    }
+    if (n <= 42) {
+      return {
+        '--cms-font': '5.8pt',
+        '--cms-pad': '0.7px 2px',
+        '--cms-chart-h': showSubjectTeachers ? '68px' : '84px',
+        '--cms-gap': '2.5px',
+      };
+    }
+    return {
+      '--cms-font': '5.3pt',
+      '--cms-pad': '0.5px 2px',
+      '--cms-chart-h': showSubjectTeachers ? '58px' : '72px',
+      '--cms-gap': '2px',
+    };
+  }, [studentRows.length, showSubjectTeachers]);
+
+  const teacherMid = Math.ceil(activeSubjects.length / 2);
+  const leftTeacherSubjects = activeSubjects.slice(0, teacherMid);
+  const rightTeacherSubjects = activeSubjects.slice(teacherMid);
+
   if (!classData || !examName) {
     return (
       <div className="cms-a4-container">
@@ -372,7 +418,7 @@ export default function ClassMarkStatement({
 
   return (
     <div className="cms-a4-container">
-      <div className="cms-a4-page">
+      <div className="cms-a4-page" style={densityStyle}>
         {/* TOP COLOUR BAND (matches ReportCard) */}
         <div className="cms-top-band" />
 
@@ -605,25 +651,35 @@ export default function ClassMarkStatement({
               </div>
             </div>
 
-            {/* Subject Teachers Table */}
+            {/* Subject Teachers Tables (2 side-by-side to save vertical space) */}
             {showSubjectTeachers && (
-              <table className="cms-teachers-table">
-                <thead>
-                  <tr>
-                    <th colSpan={2} className="cms-teachers-header">
-                      Subject Teachers
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeSubjects.map((sub) => (
-                    <tr key={sub}>
-                      <td className="cms-teacher-sub">{sub}</td>
-                      <td className="cms-teacher-name">{subjectTeachers?.[sub] || '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="cms-teachers-section">
+                <div className="cms-teachers-banner">Subject Teachers</div>
+                <div className="cms-teachers-grid">
+                  <table className="cms-teachers-table">
+                    <tbody>
+                      {leftTeacherSubjects.map((sub) => (
+                        <tr key={sub}>
+                          <td className="cms-teacher-sub">{sub}</td>
+                          <td className="cms-teacher-name">{subjectTeachers?.[sub] || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {rightTeacherSubjects.length > 0 && (
+                    <table className="cms-teachers-table">
+                      <tbody>
+                        {rightTeacherSubjects.map((sub) => (
+                          <tr key={sub}>
+                            <td className="cms-teacher-sub">{sub}</td>
+                            <td className="cms-teacher-name">{subjectTeachers?.[sub] || '-'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
             )}
         </div>
 

@@ -1774,7 +1774,9 @@ button, input, select, textarea {
 .cms-a4-page {
   width: 210mm;
   min-width: 210mm;
+  height: 297mm;
   min-height: 297mm;
+  max-height: 297mm;
   background: #ffffff;
   color: #1e293b;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
@@ -1783,10 +1785,10 @@ button, input, select, textarea {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--cms-gap, 4px);
   font-family: 'Inter', Arial, sans-serif;
   flex-shrink: 0;
-  overflow: visible;
+  overflow: hidden;
   position: relative;
 }
 
@@ -1868,8 +1870,9 @@ button, input, select, textarea {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--cms-gap, 4px);
   min-width: 0;
+  min-height: 0;
 }
 
 /* ── Shared Table Base ── */
@@ -1880,8 +1883,8 @@ button, input, select, textarea {
   width: 100%;
   border-collapse: collapse;
   color: #0f172a;
-  font-size: 7pt;
-  line-height: 1.18;
+  font-size: var(--cms-font, 7pt);
+  line-height: 1.15;
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
@@ -1895,7 +1898,7 @@ button, input, select, textarea {
 .cms-teachers-table th,
 .cms-teachers-table td {
   border: 1px solid #cbd5e1;
-  padding: 2px 3px;
+  padding: var(--cms-pad, 1.7px 3px);
   text-align: center;
   vertical-align: middle;
 }
@@ -2139,32 +2142,47 @@ button, input, select, textarea {
 
 .cms-chart-canvas-wrap {
   position: relative;
-  height: 105px;
+  height: var(--cms-chart-h, 92px);
   width: 100%;
 }
 
-/* ── Subject Teachers Table ── */
-.cms-teachers-table {
-  width: 65%;
-  margin: 0 auto 2px;
+/* ── Subject Teachers (2 Side-by-Side Tables) ── */
+.cms-teachers-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 2px;
 }
 
-.cms-teachers-header {
+.cms-teachers-banner {
   background: linear-gradient(90deg, #0f766e 0%, #10b981 100%);
   color: #ffffff;
   font-weight: 800;
-  font-size: 7.5pt;
+  font-size: 7.2pt;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  padding: 2.5px 6px !important;
-  border-color: #0f766e !important;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.cms-teachers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+
+.cms-teachers-table {
+  width: 100%;
 }
 
 .cms-teacher-sub {
   font-weight: 700;
   text-align: left !important;
-  padding-left: 8px !important;
-  width: 38%;
+  padding-left: 7px !important;
+  width: 40%;
   background: #f8fafc;
   color: #334155;
 }
@@ -2172,7 +2190,7 @@ button, input, select, textarea {
 .cms-teacher-name {
   font-weight: 600;
   text-align: left !important;
-  padding-left: 8px !important;
+  padding-left: 7px !important;
   color: #0f172a;
 }
 
