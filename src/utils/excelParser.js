@@ -253,19 +253,111 @@ function findHeaderRows(rows) {
 }
 
 /**
+ * Parses a STAFF_ALLOCATION worksheet into { [className]: { [subject]: teacherName } }.
+ * Expects columns such as TEACHER NAME, SUBJECT, GRADE, SECTION (case-insensitive).
+ */
+function parseStaffAllocationSheet(ws) {
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  const allocation = {};
+  if (!rows || rows.length === 0) return allocation;
+
+  let headerRowIdx = -1;
+  let teacherCol = -1;
+  let subjectCol = -1;
+  let gradeCol = -1;
+  let sectionCol = -1;
+
+  const scanLimit = Math.min(rows.length, 10);
+  for (let r = 0; r < scanLimit; r++) {
+    const row = rows[r];
+    if (!row) continue;
+    let tCol = -1;
+    let subCol = -1;
+    let gCol = -1;
+    let secCol = -1;
+
+    for (let c = 0; c < row.length; c++) {
+      const cell = row[c];
+      if (cell === null || cell === undefined) continue;
+      const norm = String(cell).replace(/\u00a0/g, ' ').trim().toUpperCase().replace(/[_\s]+/g, ' ');
+      if (tCol === -1 && (norm === 'TEACHER NAME' || norm === 'TEACHER' || norm === 'STAFF NAME' || norm === 'STAFF')) {
+        tCol = c;
+      } else if (subCol === -1 && (norm === 'SUBJECT' || norm === 'SUBJECT NAME' || norm === 'SUBJECT CODE' || norm === 'SUB')) {
+        subCol = c;
+      } else if (gCol === -1 && (norm === 'GRADE' || norm === 'STD' || norm === 'CLASS')) {
+        gCol = c;
+      } else if (secCol === -1 && (norm === 'SECTION' || norm === 'SEC')) {
+        secCol = c;
+      }
+    }
+
+    if (tCol !== -1 && subCol !== -1 && gCol !== -1 && secCol !== -1) {
+      headerRowIdx = r;
+      teacherCol = tCol;
+      subjectCol = subCol;
+      gradeCol = gCol;
+      sectionCol = secCol;
+      break;
+    }
+  }
+
+  if (headerRowIdx === -1) return allocation;
+
+  for (let r = headerRowIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row) continue;
+
+    const rawTeacher = row[teacherCol];
+    const rawSubject = row[subjectCol];
+    const rawGrade = row[gradeCol];
+    const rawSection = row[sectionCol];
+
+    const teacherName = rawTeacher !== null && rawTeacher !== undefined
+      ? String(rawTeacher).replace(/\u00a0/g, ' ').trim()
+      : '';
+    const subject = rawSubject !== null && rawSubject !== undefined
+      ? String(rawSubject).replace(/\u00a0/g, ' ').trim().toUpperCase()
+      : '';
+    const grade = rawGrade !== null && rawGrade !== undefined
+      ? String(rawGrade).replace(/\u00a0/g, ' ').trim()
+      : '';
+    const section = rawSection !== null && rawSection !== undefined
+      ? String(rawSection).replace(/\u00a0/g, ' ').trim()
+      : '';
+
+    if (!teacherName || !subject || !grade) continue;
+
+    const className = section ? `${grade}-${section}` : grade;
+    if (!allocation[className]) {
+      allocation[className] = {};
+    }
+    allocation[className][subject] = teacherName;
+  }
+
+  return allocation;
+}
+
+/**
  * Main parser function to process the Excel workbook.
  */
 export function parseExcelWorkbook(arrayBuffer) {
   const data = new Uint8Array(arrayBuffer);
   const workbook = XLSX.read(data, { type: 'array', cellFormulas: true, cellHTML: false });
-  const ignoreSheets = ['temp', 'STAFF_ALLOCATION'];
+  const ignoreSheets = ['TEMP'];
   
   const parsedData = {
-    classes: {}
+    classes: {},
+    staffAllocation: {}
   };
+  let rawStaffAllocation = null;
   
   for (const sheetName of workbook.SheetNames) {
-    if (ignoreSheets.includes(sheetName)) continue;
+    const normalizedSheetName = sheetName.trim().toUpperCase();
+    if (normalizedSheetName === 'STAFF_ALLOCATION') {
+      rawStaffAllocation = parseStaffAllocationSheet(workbook.Sheets[sheetName]);
+      continue;
+    }
+    if (ignoreSheets.includes(normalizedSheetName)) continue;
     
     const ws = workbook.Sheets[sheetName];
     // Convert sheet to 2D array of rows
@@ -476,6 +568,20 @@ export function parseExcelWorkbook(arrayBuffer) {
       classObj.targetMaxMarks = targetMaxMarks;
     }
     parsedData.classes[className] = classObj;
+  }
+
+  if (rawStaffAllocation) {
+    const classKeyMap = {};
+    for (const clsKey of Object.keys(parsedData.classes)) {
+      classKeyMap[clsKey.toUpperCase()] = clsKey;
+    }
+    for (const [clsKey, subjectsMap] of Object.entries(rawStaffAllocation)) {
+      const resolvedClassKey = classKeyMap[clsKey.toUpperCase()] || clsKey;
+      parsedData.staffAllocation[resolvedClassKey] = {
+        ...(parsedData.staffAllocation[resolvedClassKey] || {}),
+        ...subjectsMap
+      };
+    }
   }
   
   return parsedData;

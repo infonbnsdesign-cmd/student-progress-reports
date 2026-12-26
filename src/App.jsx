@@ -134,6 +134,40 @@ export default function App() {
     }
   });
 
+  const applyStaffAllocation = (staffAllocation, classes) => {
+    if (!staffAllocation || Object.keys(staffAllocation).length === 0) return;
+
+    setSubjectTeachersMap(prev => {
+      const next = { ...prev };
+      Object.entries(staffAllocation).forEach(([className, teacherBySub]) => {
+        if (!teacherBySub || typeof teacherBySub !== 'object') return;
+        const classSubjects = classes?.[className]?.subjects || [];
+        const canonicalSubjectMap = {};
+        classSubjects.forEach(sub => {
+          canonicalSubjectMap[String(sub).trim().toUpperCase()] = sub;
+        });
+
+        const updatedClassTeachers = { ...(next[className] || {}) };
+        Object.entries(teacherBySub).forEach(([subKey, teacherName]) => {
+          const normalizedKey = String(subKey).trim().toUpperCase();
+          const targetSub = canonicalSubjectMap[normalizedKey] || String(subKey).trim();
+          if (targetSub && teacherName) {
+            updatedClassTeachers[targetSub] = teacherName;
+          }
+        });
+        next[className] = updatedClassTeachers;
+      });
+
+      try {
+        localStorage.setItem('progressify_subject_teachers', JSON.stringify(next));
+      } catch (err) {
+        console.warn('Could not persist subject teachers to localStorage:', err);
+      }
+      return next;
+    });
+    setShowSubjectTeachers(true);
+  };
+
   const handleSubjectTeacherChange = (className, subject, teacherName) => {
     setSubjectTeachersMap(prev => {
       const next = {
@@ -233,6 +267,7 @@ export default function App() {
           return;
         }
         setExcelData(parsed);
+        applyStaffAllocation(parsed.staffAllocation, parsed.classes);
 
         // Select first class and all detected exams by default
         const classes = Object.keys(parsed.classes);
